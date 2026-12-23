@@ -10,6 +10,7 @@ import { CallProvider } from './context/CallContext';
 import { PatientGeminiKeyProvider } from './context/PatientGeminiKeyContext';
 import { CallOverlay } from './components/chat/CallOverlay';
 import { Layout } from './components/layout/Layout';
+import { AppErrorBoundary } from './components/shared/AppErrorBoundary';
 import {
   getAppointmentIdFromPath,
   getDoctorSlugFromPath,
@@ -188,21 +189,58 @@ function RouteRenderer() {
   }
 }
 
+function AppShell() {
+  const { currentPath, navigate, language } = useApp();
+
+  const title =
+    language === 'ne' ? 'यो पृष्ठ लोड गर्न समस्या भयो' : 'Unable to load this page';
+  const body =
+    language === 'ne'
+      ? 'पृष्ठ खाली हुनबाट जोगाइएको छ। कृपया पुनः प्रयास गर्नुहोस् वा गृह पृष्ठमा फर्कनुहोस्।'
+      : 'SwasthyaSetu prevented a blank screen. Please try again or return to the home page.';
+  const retryLabel = language === 'ne' ? 'पुनः प्रयास गर्नुहोस्' : 'Try Again';
+  const homeLabel = language === 'ne' ? 'गृह पृष्ठमा जानुहोस्' : 'Go to Home';
+
+  return (
+    <AppErrorBoundary
+      resetKey={currentPath}
+      title={title}
+      body={body}
+      retryLabel={retryLabel}
+      homeLabel={homeLabel}
+      onGoHome={() => navigate('/')}
+    >
+      <Layout>
+        <AppErrorBoundary
+          resetKey={currentPath}
+          title={title}
+          body={body}
+          retryLabel={retryLabel}
+          homeLabel={homeLabel}
+          onGoHome={() => navigate('/')}
+        >
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <RouteRenderer />
+          </Suspense>
+        </AppErrorBoundary>
+      </Layout>
+      <CallOverlay />
+    </AppErrorBoundary>
+  );
+}
+
 export default function App() {
   return (
-    <AppProvider>
-      <AuthProvider>
-        <PatientGeminiKeyProvider>
-          <CallProvider>
-            <Layout>
-              <Suspense fallback={<RouteLoadingFallback />}>
-                <RouteRenderer />
-              </Suspense>
-            </Layout>
-            <CallOverlay />
-          </CallProvider>
-        </PatientGeminiKeyProvider>
-      </AuthProvider>
-    </AppProvider>
+    <AppErrorBoundary>
+      <AppProvider>
+        <AuthProvider>
+          <PatientGeminiKeyProvider>
+            <CallProvider>
+              <AppShell />
+            </CallProvider>
+          </PatientGeminiKeyProvider>
+        </AuthProvider>
+      </AppProvider>
+    </AppErrorBoundary>
   );
 }

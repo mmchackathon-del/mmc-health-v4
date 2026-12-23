@@ -54,6 +54,7 @@ import { AppLink, Button } from '../components/ui/Button';
 import { AccessibleModal } from '../components/ui/Overlay';
 import { LoadingState } from '../components/ui/Feedback';
 import { SupabaseNotice } from '../components/shared/SupabaseNotice';
+import { AppErrorBoundary } from '../components/shared/AppErrorBoundary';
 import { MapErrorBoundary } from '../components/hospitals/MapErrorBoundary';
 import {
   SelectedFacilityPanel,
@@ -165,6 +166,11 @@ export function HospitalsPage() {
           setDataSources(srcRes.data);
         }
       })
+      .catch(() => {
+        if (!active) return;
+        setErrorMsg('Unable to load facilities.');
+        setSchemaPending(false);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -189,29 +195,42 @@ export function HospitalsPage() {
       setOsmError('');
       setOsmHasSearched(true);
 
-      const res = await fetchNearbyOsmHealthcare({
-        coords,
-        radiusKm,
-        expandRadius: true,
-        forceRefresh,
-        signal: controller.signal,
-      });
+      try {
+        const res = await fetchNearbyOsmHealthcare({
+          coords,
+          radiusKm,
+          expandRadius: true,
+          forceRefresh,
+          signal: controller.signal,
+        });
 
-      if (seq !== overpassReqSeqRef.current || res.errorCode === 'aborted') return;
-      setOsmLoading(false);
+        if (seq !== overpassReqSeqRef.current || res.errorCode === 'aborted') return;
 
-      if (res.ok) {
-        setOsmRawItems(res.items);
-        setOsmFromCache(res.fromCache);
-        setOsmCachedAt(res.cachedAt);
-        setOsmEffectiveRadiusKm(res.radiusKm);
-        setOsmExpandedRadius(res.expandedRadius);
-        setOsmError('');
-      } else {
+        if (res.ok) {
+          setOsmRawItems(res.items);
+          setOsmFromCache(res.fromCache);
+          setOsmCachedAt(res.cachedAt);
+          setOsmEffectiveRadiusKm(res.radiusKm);
+          setOsmExpandedRadius(res.expandedRadius);
+          setOsmError('');
+        } else {
+          setOsmFromCache(false);
+          setOsmCachedAt(null);
+          setOsmExpandedRadius(false);
+          setOsmError(res.error ?? 'Unable to fetch nearby OpenStreetMap facilities.');
+        }
+      } catch {
+        if (seq !== overpassReqSeqRef.current) return;
         setOsmFromCache(false);
         setOsmCachedAt(null);
         setOsmExpandedRadius(false);
-        setOsmError(res.error ?? 'Unable to fetch nearby OpenStreetMap facilities.');
+        setOsmError(
+          'Unable to reach live OpenStreetMap discovery right now. Verified directory listings remain available.'
+        );
+      } finally {
+        if (seq === overpassReqSeqRef.current) {
+          setOsmLoading(false);
+        }
       }
     },
     []
@@ -351,7 +370,7 @@ export function HospitalsPage() {
       .filter((d): d is string => Boolean(d))
       .sort()
       .reverse();
-    if (dates.length === 0) return p3.directory.notSyncedYet;
+    if (dates.length === 0 || Number.isNaN(Date.parse(dates[0]))) return p3.directory.notSyncedYet;
     return new Date(dates[0]).toLocaleDateString(language === 'ne' ? 'ne-NP' : 'en-US', {
       year: 'numeric',
       month: 'short',
@@ -434,36 +453,41 @@ export function HospitalsPage() {
       return;
     }
     setLocatingLocation(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const coords: GeoCoordinates = {
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-        };
-        if (!isValidCoordinate(coords.lat, coords.lng)) {
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords: GeoCoordinates = {
+            lat: pos?.coords?.latitude,
+            lng: pos?.coords?.longitude,
+          };
+          if (!isValidCoordinate(coords.lat, coords.lng)) {
+            setLocatingLocation(false);
+            setLocationError(p3.directory.locationUnavailableError);
+            return;
+          }
+          setUserLocation(coords);
+          setSortBy('distance');
+          setViewMode((current) => (current === 'list' ? 'split' : current));
+          setPage(1);
           setLocatingLocation(false);
-          setLocationError(p3.directory.locationUnavailableError);
-          return;
-        }
-        setUserLocation(coords);
-        setSortBy('distance');
-        setViewMode((current) => (current === 'list' ? 'split' : current));
-        setPage(1);
-        setLocatingLocation(false);
-        void runOverpassDiscovery(coords, nearbyRadiusKm, false);
-      },
-      (err) => {
-        setLocatingLocation(false);
-        if (err.code === 1) {
-          setLocationError(p3.directory.locationDeniedError);
-        } else if (err.code === 3) {
-          setLocationError(p3.directory.locationTimeoutError);
-        } else {
-          setLocationError(p3.directory.locationUnavailableError);
-        }
-      },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
-    );
+          void runOverpassDiscovery(coords, nearbyRadiusKm, false);
+        },
+        (err) => {
+          setLocatingLocation(false);
+          if (err?.code === 1) {
+            setLocationError(p3.directory.locationDeniedError);
+          } else if (err?.code === 3) {
+            setLocationError(p3.directory.locationTimeoutError);
+          } else {
+            setLocationError(p3.directory.locationUnavailableError);
+          }
+        },
+        { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
+      );
+    } catch {
+      setLocatingLocation(false);
+      setLocationError(p3.directory.locationUnavailableError);
+    }
   }, [
     nearbyRadiusKm,
     p3.directory.locationDeniedError,
@@ -712,7 +736,7 @@ export function HospitalsPage() {
               {osmFromCache ? (
                 <span className="rounded bg-canvas/80 px-2 py-0.5 font-semibold text-teal tabular-nums">
                   {p3.directory.osmCachedBadge}
-                  {osmCachedAt
+                  {osmCachedAt && !Number.isNaN(Date.parse(osmCachedAt))
                     ? ` · ${p3.directory.osmCachedAtPrefix} ${new Date(osmCachedAt).toLocaleTimeString(
                         language === 'ne' ? 'ne-NP' : 'en-US',
                         { hour: '2-digit', minute: '2-digit' }
@@ -1038,11 +1062,18 @@ export function HospitalsPage() {
       {/* Main content area */}
       <div className="mt-6 space-y-6">
         {selectedHospitalItem ? (
-          <SelectedFacilityPanel
-            item={selectedHospitalItem}
-            userLocation={userLocation}
-            onClose={() => setDetailsOpen(false)}
-          />
+          <AppErrorBoundary
+            compact
+            resetKey={selectedMapId}
+            retryLabel={p3.directory.osmRetryButton}
+            onRetry={() => setDetailsOpen(false)}
+          >
+            <SelectedFacilityPanel
+              item={selectedHospitalItem}
+              userLocation={userLocation}
+              onClose={() => setDetailsOpen(false)}
+            />
+          </AppErrorBoundary>
         ) : null}
 
         {countryCode !== 'NP' ? (
@@ -1056,7 +1087,12 @@ export function HospitalsPage() {
         ) : loading ? (
           <LoadingState label="Loading healthcare facilities..." />
         ) : viewMode === 'map' ? (
-          <MapErrorBoundary title={p3.directory.mapFallbackTitle} body={p3.directory.mapFallbackBody}>
+          <MapErrorBoundary
+            title={p3.directory.mapFallbackTitle}
+            body={p3.directory.mapFallbackBody}
+            retryLabel={p3.directory.osmRetryButton}
+            resetKey={`${viewMode}:${filteredOsm.length}`}
+          >
             <Suspense fallback={<LoadingState label="Loading interactive map..." />}>
               <HospitalMap
                 facilities={filteredSupabase}
@@ -1073,7 +1109,12 @@ export function HospitalsPage() {
         ) : combinedItems.length === 0 ? (
           <div className="space-y-6">
             {viewMode === 'split' ? (
-              <MapErrorBoundary title={p3.directory.mapFallbackTitle} body={p3.directory.mapFallbackBody}>
+              <MapErrorBoundary
+                title={p3.directory.mapFallbackTitle}
+                body={p3.directory.mapFallbackBody}
+                retryLabel={p3.directory.osmRetryButton}
+                resetKey={`${viewMode}:${filteredOsm.length}`}
+              >
                 <Suspense fallback={<LoadingState label="Loading interactive map..." />}>
                   <HospitalMap
                     facilities={filteredSupabase}
@@ -1135,7 +1176,12 @@ export function HospitalsPage() {
           >
             {viewMode === 'split' ? (
               <div className="xl:col-span-6 xl:sticky xl:top-20">
-                <MapErrorBoundary title={p3.directory.mapFallbackTitle} body={p3.directory.mapFallbackBody}>
+                <MapErrorBoundary
+                  title={p3.directory.mapFallbackTitle}
+                  body={p3.directory.mapFallbackBody}
+                  retryLabel={p3.directory.osmRetryButton}
+                  resetKey={`${viewMode}:${filteredOsm.length}`}
+                >
                   <Suspense fallback={<LoadingState label="Loading interactive map..." />}>
                     <HospitalMap
                       facilities={filteredSupabase}
@@ -1154,6 +1200,12 @@ export function HospitalsPage() {
             ) : null}
 
             <div className={viewMode === 'split' ? 'xl:col-span-6' : ''}>
+              <AppErrorBoundary
+                compact
+                resetKey={`${page}:${filteredOsm.length}:${filteredSupabase.length}`}
+                retryLabel={p3.directory.osmRetryButton}
+                onRetry={handleSearchAgain}
+              >
               <p className="mb-4 text-sm font-medium text-ink-secondary tabular-nums">
                 {paginated.total} {p3.directory.resultsCount}
                 {filteredOsm.length > 0
@@ -1175,6 +1227,7 @@ export function HospitalsPage() {
                     const isSelected = selectedMapId === osm.id;
                     const telHref = sanitizePhoneHref(osm.phone);
                     const webHref = sanitizeExternalUrl(osm.website);
+                    const osmPermalinkHref = sanitizeExternalUrl(osm.osmPermalink);
                     const directionsUrl = buildDirectionsUrl({
                       latitude: osm.latitude,
                       longitude: osm.longitude,
@@ -1292,15 +1345,17 @@ export function HospitalsPage() {
                           <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{p3.directory.osmFocusOnMap}</span>
                         </button>
-                        <a
-                          href={osm.osmPermalink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border-strong bg-canvas px-3 text-sm font-medium text-ink hover:bg-surface-subtle cc-transition"
-                        >
-                          <span>{p3.directory.osmViewRecordLink}</span>
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
+                        {osmPermalinkHref ? (
+                          <a
+                            href={osmPermalinkHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border-strong bg-canvas px-3 text-sm font-medium text-ink hover:bg-surface-subtle cc-transition"
+                          >
+                            <span>{p3.directory.osmViewRecordLink}</span>
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          </a>
+                        ) : null}
                         {telHref ? (
                           <a
                             href={telHref}
@@ -1455,6 +1510,7 @@ export function HospitalsPage() {
                 </Button>
               </div>
             ) : null}
+              </AppErrorBoundary>
             </div>
           </div>
         )}

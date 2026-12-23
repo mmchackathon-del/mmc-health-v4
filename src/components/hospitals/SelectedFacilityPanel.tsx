@@ -51,6 +51,8 @@ export function SelectedFacilityPanel({
     const telHref = sanitizePhoneHref(osm.phone);
     const emergencyTelHref = sanitizePhoneHref(osm.emergencyPhone ?? null);
     const webHref = sanitizeExternalUrl(osm.website);
+    const osmPermalinkHref = sanitizeExternalUrl(osm.osmPermalink);
+    const hasCoords = isValidCoordinate(osm.latitude, osm.longitude);
     const directionsUrl = buildDirectionsUrl({
       latitude: osm.latitude,
       longitude: osm.longitude,
@@ -113,8 +115,12 @@ export function SelectedFacilityPanel({
             </p>
             <p className="text-xs font-semibold text-teal tabular-nums">
               ~ {formatDistanceKm(osm.distanceKm)} {p3.directory.distanceAwaySuffix}
-              {' · '}
-              {osm.latitude.toFixed(5)}, {osm.longitude.toFixed(5)}
+              {hasCoords ? (
+                <>
+                  {' · '}
+                  {osm.latitude.toFixed(5)}, {osm.longitude.toFixed(5)}
+                </>
+              ) : null}
             </p>
             {osm.openingHours ? (
               <p className="flex items-start gap-2 text-xs text-ink-secondary">
@@ -218,15 +224,17 @@ export function SelectedFacilityPanel({
               <span>{p3.directory.callFacility}</span>
             </a>
           ) : null}
-          <a
-            href={osm.osmPermalink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border-strong bg-canvas px-3 text-sm font-medium text-ink hover:bg-surface-subtle cc-transition"
-          >
-            <span>{p3.directory.osmViewRecordLink}</span>
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
+          {osmPermalinkHref ? (
+            <a
+              href={osmPermalinkHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border-strong bg-canvas px-3 text-sm font-medium text-ink hover:bg-surface-subtle cc-transition"
+            >
+              <span>{p3.directory.osmViewRecordLink}</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          ) : null}
           <span className="ml-auto text-[11px] text-ink-muted">
             {osm.attribution} · {osm.osmType}/{osm.osmId}
           </span>

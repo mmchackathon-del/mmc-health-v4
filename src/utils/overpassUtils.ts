@@ -101,6 +101,134 @@ export function countOsmCategories(items: readonly OsmDiscoveredFacility[]): Osm
   return counts;
 }
 
+const VALID_OSM_TYPES = new Set<OsmDiscoveredFacility['osmType']>(['node', 'way', 'relation']);
+const VALID_OSM_CATEGORIES = new Set<OsmHealthcareCategory>(['hospital', 'clinic', 'doctor', 'other']);
+
+function asNullableString(val: unknown): string | null {
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  return trimmed ? trimmed : null;
+}
+
+function defaultLabelsForCategory(category: OsmHealthcareCategory): { en: string; ne: string } {
+  switch (category) {
+    case 'hospital':
+      return { en: 'Hospital', ne: 'अस्पताल' };
+    case 'clinic':
+      return { en: 'Clinic', ne: 'क्लिनिक' };
+    case 'doctor':
+      return { en: "Doctor's Office", ne: 'डाक्टर क्लिनिक' };
+    default:
+      return { en: 'Healthcare Facility', ne: 'स्वास्थ्य संस्था' };
+  }
+}
+
+/**
+ * Validates and normalizes an untrusted OSM facility record (e.g. from JSON API
+ * responses or cache) so malformed elements can never crash React or Leaflet.
+ */
+export function sanitizeOsmFacility(
+  raw: unknown,
+  origin?: GeoCoordinates | null
+): OsmDiscoveredFacility | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const rec = raw as Record<string, unknown>;
+
+  const osmTypeRaw = rec.osmType;
+  const osmType =
+    typeof osmTypeRaw === 'string' &&
+    VALID_OSM_TYPES.has(osmTypeRaw as OsmDiscoveredFacility['osmType'])
+      ? (osmTypeRaw as OsmDiscoveredFacility['osmType'])
+      : null;
+
+  const osmId = typeof rec.osmId === 'number' && Number.isFinite(rec.osmId) ? rec.osmId : null;
+  if (!osmType || osmId === null) return null;
+
+  const latitude = rec.latitude;
+  const longitude = rec.longitude;
+  if (!isValidCoordinate(latitude, longitude)) return null;
+  const lat = latitude as number;
+  const lng = longitude as number;
+
+  const category: OsmHealthcareCategory =
+    typeof rec.category === 'string' && VALID_OSM_CATEGORIES.has(rec.category as OsmHealthcareCategory)
+      ? (rec.category as OsmHealthcareCategory)
+      : 'other';
+
+  const fallbackLabels = defaultLabelsForCategory(category);
+  const facilityTypeLabel = asNullableString(rec.facilityTypeLabel) ?? fallbackLabels.en;
+  const facilityTypeLabelNe = asNullableString(rec.facilityTypeLabelNe) ?? fallbackLabels.ne;
+  const name = asNullableString(rec.name);
+  const displayName = asNullableString(rec.displayName) ?? name ?? `Unnamed ${facilityTypeLabel} (OSM)`;
+
+  const distanceRaw = rec.distanceKm;
+  const distanceKm =
+    typeof distanceRaw === 'number' && Number.isFinite(distanceRaw) && distanceRaw >= 0
+      ? distanceRaw
+      : origin && isValidCoordinate(origin.lat, origin.lng)
+        ? calculateDistanceKm(origin, { lat, lng })
+        : 0;
+
+  const rawId = asNullableString(rec.id);
+  const id = rawId ?? `osm:${osmType}:${osmId}`;
+
+  const defaultPermalink = `https://www.openstreetmap.org/${osmType}/${osmId}`;
+  const osmPermalink = sanitizeExternalUrl(asNullableString(rec.osmPermalink)) ?? defaultPermalink;
+  const website = sanitizeExternalUrl(asNullableString(rec.website));
+  const incompleteFields = Array.isArray(rec.incompleteFields)
+    ? rec.incompleteFields.filter((f): f is string => typeof f === 'string')
+    : [];
+
+  return {
+    id,
+    osmType,
+    osmId,
+    name,
+    alternateName: asNullableString(rec.alternateName),
+    displayName,
+    category,
+    facilityTypeLabel,
+    facilityTypeLabelNe,
+    latitude: lat,
+    longitude: lng,
+    address: asNullableString(rec.address),
+    phone: asNullableString(rec.phone),
+    emergencyPhone: asNullableString(rec.emergencyPhone),
+    email: asNullableString(rec.email),
+    website,
+    openingHours: asNullableString(rec.openingHours),
+    emergencyYes: Boolean(rec.emergencyYes),
+    speciality: asNullableString(rec.speciality),
+    operator: asNullableString(rec.operator),
+    beds: asNullableString(rec.beds),
+    wheelchair: asNullableString(rec.wheelchair),
+    distanceKm,
+    isIncomplete: Boolean(rec.isIncomplete),
+    incompleteFields,
+    osmPermalink,
+    attribution: asNullableString(rec.attribution) ?? '© OpenStreetMap contributors',
+  };
+}
+
+export function sanitizeOsmFacilityList(
+  raw: unknown,
+  origin?: GeoCoordinates | null
+): OsmDiscoveredFacility[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const clean: OsmDiscoveredFacility[] = [];
+  for (const entry of raw) {
+    const item = sanitizeOsmFacility(entry, origin);
+    if (!item) continue;
+    const dedupeKey = `${item.osmType}:${item.osmId}`;
+    if (seen.has(dedupeKey) || seen.has(item.id)) continue;
+    seen.add(dedupeKey);
+    seen.add(item.id);
+    clean.push(item);
+  }
+  return clean.sort((a, b) => a.distanceKm - b.distanceKm);
+}
+
 /**
  * Builds a compact, policy-compliant Overpass QL query for nearby healthcare
  * amenities and tags around user-consented browser coordinates.

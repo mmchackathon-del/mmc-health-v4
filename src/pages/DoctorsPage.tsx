@@ -165,21 +165,26 @@ export function DoctorsPage() {
       return;
     }
     setLocatingLocation(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setUserLocation({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-        });
-        setSortBy('distance');
-        setLocatingLocation(false);
-      },
-      () => {
-        setLocatingLocation(false);
-        setLocationError(p3.directory.locationDeniedError);
-      },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
-    );
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setUserLocation({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+          });
+          setSortBy('distance');
+          setLocatingLocation(false);
+        },
+        () => {
+          setLocatingLocation(false);
+          setLocationError(p3.directory.locationDeniedError);
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+      );
+    } catch {
+      setLocatingLocation(false);
+      setLocationError(p3.directory.locationUnavailableError);
+    }
   };
 
   const findNearbyDoctorsLabel =

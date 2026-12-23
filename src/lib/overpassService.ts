@@ -9,6 +9,7 @@ import {
   isRetryableOverpassStatus,
   MIN_RESULTS_BEFORE_RADIUS_EXPANSION,
   parseOverpassResponse,
+  sanitizeOsmFacilityList,
   type OsmDiscoveredFacility,
   type OsmDiscoveryCounts,
 } from '../utils/overpassUtils';
@@ -78,6 +79,11 @@ function pruneCache(): void {
 
 function emptyCounts(): OsmDiscoveryCounts {
   return { total: 0, hospitals: 0, clinics: 0, doctors: 0, other: 0 };
+}
+
+function sanitizeIsoTimestamp(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  return Number.isNaN(Date.parse(value)) ? null : value;
 }
 
 export function clearOverpassSessionCache(): void {
@@ -192,7 +198,11 @@ async function fetchDirectOverpassFallback(
         const items = parseOverpassResponse(json, coords);
         bestItems = items;
         finalRadiusKm = candidateRadius;
-        usedHost = new URL(endpoint).host;
+        try {
+          usedHost = new URL(endpoint).host;
+        } catch {
+          usedHost = null;
+        }
         radiusSucceeded = true;
         break;
       } catch (err) {
@@ -390,7 +400,28 @@ export async function fetchNearbyOsmHealthcare(params: {
         };
       }
 
-      const data = (await response.json()) as Partial<OverpassDiscoveryResult>;
+      let data: Partial<OverpassDiscoveryResult>;
+      try {
+        const parsed = (await response.json()) as unknown;
+        data =
+          parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+            ? (parsed as Partial<OverpassDiscoveryResult>)
+            : {};
+      } catch {
+        return {
+          ok: false,
+          items: [],
+          counts: emptyCounts(),
+          fromCache: false,
+          cachedAt: null,
+          radiusKm: requestedRadiusKm,
+          requestedRadiusKm,
+          expandedRadius: false,
+          endpointHost: null,
+          errorCode: 'unavailable',
+          error: 'Live OpenStreetMap discovery returned an unreadable response. Please retry.',
+        };
+      }
 
       if (!response.ok || !data.ok) {
         const errorCode: OverpassErrorCode =
@@ -408,23 +439,32 @@ export async function fetchNearbyOsmHealthcare(params: {
           counts: emptyCounts(),
           fromCache: false,
           cachedAt: null,
-          radiusKm: data.radiusKm ?? requestedRadiusKm,
+          radiusKm:
+            typeof data.radiusKm === 'number' && Number.isFinite(data.radiusKm)
+              ? data.radiusKm
+              : requestedRadiusKm,
           requestedRadiusKm,
           expandedRadius: false,
           endpointHost: null,
           errorCode,
           error:
-            data.error ??
-            `Live OpenStreetMap discovery is temporarily unavailable (HTTP ${response.status}). Verified directory listings remain available.`,
+            typeof data.error === 'string' && data.error.trim()
+              ? data.error
+              : `Live OpenStreetMap discovery is temporarily unavailable (HTTP ${response.status}). Verified directory listings remain available.`,
         };
       }
 
-      const items = Array.isArray(data.items) ? data.items : [];
-      const counts = data.counts ?? countOsmCategories(items);
-      const resultRadiusKm = typeof data.radiusKm === 'number' ? data.radiusKm : requestedRadiusKm;
+      const items = sanitizeOsmFacilityList(data.items, params.coords);
+      const counts = countOsmCategories(items);
+      const resultRadiusKm =
+        typeof data.radiusKm === 'number' && Number.isFinite(data.radiusKm) && data.radiusKm > 0
+          ? data.radiusKm
+          : requestedRadiusKm;
       const expandedRadius = Boolean(data.expandedRadius) || resultRadiusKm > requestedRadiusKm;
       const fromCache = Boolean(data.fromCache);
-      const cachedAt = typeof data.cachedAt === 'string' ? data.cachedAt : fromCache ? new Date().toISOString() : null;
+      const safeCachedAt = sanitizeIsoTimestamp(data.cachedAt);
+      const cachedAt = safeCachedAt ?? (fromCache ? new Date().toISOString() : null);
+      const endpointHost = typeof data.endpointHost === 'string' ? data.endpointHost : null;
 
       pruneCache();
       SESSION_CACHE.set(cacheKey, {
@@ -435,7 +475,7 @@ export async function fetchNearbyOsmHealthcare(params: {
         radiusKm: resultRadiusKm,
         requestedRadiusKm,
         expandedRadius,
-        endpointHost: data.endpointHost ?? null,
+        endpointHost,
       });
 
       return {
@@ -447,7 +487,7 @@ export async function fetchNearbyOsmHealthcare(params: {
         radiusKm: resultRadiusKm,
         requestedRadiusKm,
         expandedRadius,
-        endpointHost: data.endpointHost ?? null,
+        endpointHost,
       };
     } catch (err) {
       if (wasExternalAbort()) {

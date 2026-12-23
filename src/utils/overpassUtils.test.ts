@@ -298,3 +298,65 @@ test('helper utilities handle retryable statuses, Overpass runtime remarks, radi
   });
 });
 
+test('sanitizeOsmFacilityList rejects malformed payloads, invalid coords, unsafe URLs, and duplicates', async () => {
+  const { sanitizeOsmFacilityList } = await import('./overpassUtils');
+
+  assert.deepEqual(sanitizeOsmFacilityList(null), []);
+  assert.deepEqual(sanitizeOsmFacilityList('not-an-array'), []);
+
+  const cleaned = sanitizeOsmFacilityList(
+    [
+      null,
+      undefined,
+      42,
+      'string',
+      {},
+      { osmType: 'node', osmId: 1, latitude: NaN, longitude: 85.3 },
+      { osmType: 'invalid', osmId: 2, latitude: 27.7, longitude: 85.3 },
+      { osmType: 'node', osmId: 3, latitude: 999, longitude: 85.3 },
+      {
+        osmType: 'node',
+        osmId: 10,
+        latitude: 27.71,
+        longitude: 85.32,
+        category: 'hospital',
+        distanceKm: Number.NaN,
+        website: 'javascript:alert(1)',
+        osmPermalink: 'javascript:void(0)',
+        incompleteFields: ['phone', 123, null],
+      },
+      {
+        osmType: 'node',
+        osmId: 10, // duplicate
+        latitude: 27.71,
+        longitude: 85.32,
+        displayName: 'Duplicate Record',
+      },
+      {
+        id: 'custom-20',
+        osmType: 'way',
+        osmId: 20,
+        latitude: 27.72,
+        longitude: 85.33,
+        category: 'unknown-category',
+        displayName: 'Valley Health Post',
+        distanceKm: 1.5,
+      },
+    ],
+    { lat: 27.71, lng: 85.32 }
+  );
+
+  assert.equal(cleaned.length, 2);
+  assert.equal(cleaned[0].id, 'osm:node:10');
+  assert.equal(cleaned[0].displayName, 'Unnamed Hospital (OSM)');
+  assert.equal(cleaned[0].distanceKm, 0);
+  assert.equal(cleaned[0].website, null);
+  assert.equal(cleaned[0].osmPermalink, 'https://www.openstreetmap.org/node/10');
+  assert.deepEqual(cleaned[0].incompleteFields, ['phone']);
+
+  assert.equal(cleaned[1].id, 'custom-20');
+  assert.equal(cleaned[1].category, 'other');
+  assert.equal(cleaned[1].displayName, 'Valley Health Post');
+  assert.equal(cleaned[1].distanceKm, 1.5);
+});
+

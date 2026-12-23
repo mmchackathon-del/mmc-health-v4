@@ -9,7 +9,11 @@ import { MarkerClusterGroup as RawMarkerClusterGroup } from 'leaflet.markerclust
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 
 if (typeof window !== 'undefined' && maplibreWorkerUrl) {
-  setWorkerUrl(new URL(maplibreWorkerUrl, window.location.href).href);
+  try {
+    setWorkerUrl(new URL(maplibreWorkerUrl, window.location.href).href);
+  } catch {
+    // Allow MapLibre fallback or raster tile fallback without crashing module load.
+  }
 }
 
 interface LeafletClusterGroup extends L.FeatureGroup {
@@ -25,7 +29,7 @@ import {
 import { getMapConfig } from '../../config/mapConfig';
 import { useApp } from '../../context/AppContext';
 import type { HealthcareFacilityWithDetails } from '../../types/database';
-import { sanitizePhoneHref } from '../../utils/facilityUtils';
+import { sanitizeExternalUrl, sanitizePhoneHref } from '../../utils/facilityUtils';
 import {
   buildDirectionsUrl,
   formatDistanceKm,
@@ -95,6 +99,126 @@ function supportsWebGL(): boolean {
     return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
   } catch {
     return false;
+  }
+}
+
+interface PatchedMaplibreLayer {
+  _map?: L.Map | null;
+  _glMap?: {
+    _actualCanvas?: HTMLElement;
+    off?: (type?: string, listener?: (...args: unknown[]) => void) => void;
+    once?: (type: string, listener: () => void) => void;
+    jumpTo?: (opts: { center: L.LatLng; zoom: number }) => void;
+    remove?: () => void;
+  } | null;
+  _container?: HTMLElement | null;
+  _disposed?: boolean;
+  _transitionFrameId?: number | null;
+  options?: { updateInterval?: number };
+  _resizeContainer?: () => void;
+  _update?: (...args: unknown[]) => void;
+  _throttledUpdate?: (...args: unknown[]) => void;
+  _transformGL?: (...args: unknown[]) => void;
+  _pinchZoom?: (...args: unknown[]) => void;
+  _animateZoom?: (...args: unknown[]) => void;
+  _zoomEnd?: (...args: unknown[]) => void;
+  _transitionEnd?: (...args: unknown[]) => void;
+  _resize?: (...args: unknown[]) => void;
+}
+
+/**
+ * Guards @maplibre/maplibre-gl-leaflet callbacks against its upstream bug where
+ * queued requestAnimFrame / moveend / resize / throttledUpdate handlers run after
+ * onRemove sets `this._map = null` or `this._glMap = null`, throwing
+ * `TypeError: Cannot read properties of null (reading 'getZoom')`.
+ */
+function guardMaplibreLayer(layer: L.Layer): void {
+  const patched = layer as unknown as PatchedMaplibreLayer;
+  const methods: (keyof Pick<
+    PatchedMaplibreLayer,
+    '_update' | '_transformGL' | '_pinchZoom' | '_animateZoom' | '_zoomEnd'
+  >)[] = ['_update', '_transformGL', '_pinchZoom', '_animateZoom', '_zoomEnd'];
+
+  for (const name of methods) {
+    const original = patched[name];
+    if (typeof original !== 'function') continue;
+    patched[name] = function guardedMethod(this: PatchedMaplibreLayer, ...args: unknown[]) {
+      if (this._disposed || !this._map || !this._glMap) return;
+      try {
+        return original.apply(this, args);
+      } catch {
+        // Ignore late MapLibre/Leaflet sync errors during teardown or tile fallback.
+      }
+    };
+  }
+
+  // Rebind _throttledUpdate so it invokes the guarded _update instead of the stale pre-patch reference.
+  if (typeof patched._update === 'function') {
+    const interval =
+      typeof patched.options?.updateInterval === 'number' ? patched.options.updateInterval : 32;
+    patched._throttledUpdate = L.Util.throttle(patched._update, interval, patched);
+  }
+
+  // Replace _transitionEnd so its inner requestAnimationFrame callback checks _disposed/_map/_glMap
+  // and can be explicitly cancelled during layer removal.
+  const safeTransitionEnd = function safeTransitionEndFn(this: PatchedMaplibreLayer) {
+    if (this._disposed || !this._map || !this._glMap) return;
+    if (typeof this._transitionFrameId === 'number') {
+      window.cancelAnimationFrame(this._transitionFrameId);
+      this._transitionFrameId = null;
+    }
+    this._transitionFrameId = window.requestAnimationFrame(() => {
+      this._transitionFrameId = null;
+      if (this._disposed || !this._map || !this._glMap) return;
+      try {
+        const zoom = this._map.getZoom();
+        const center = this._map.getCenter();
+        const offset = this._map.latLngToContainerPoint(this._map.getBounds().getNorthWest());
+        this._resizeContainer?.();
+        if (this._glMap._actualCanvas) {
+          L.DomUtil.setTransform(this._glMap._actualCanvas, offset, 1);
+        }
+        this._glMap.once?.('moveend', () => {
+          if (this._disposed || !this._map || !this._glMap) return;
+          this._zoomEnd?.();
+        });
+        this._glMap.jumpTo?.({ center, zoom: zoom - 1 });
+      } catch {
+        // Ignore late transition frames during teardown or fallback swap.
+      }
+    });
+  };
+  patched._transitionEnd = safeTransitionEnd;
+  patched._resize = safeTransitionEnd;
+}
+
+function safeRemoveLayer(map: L.Map, layer: L.Layer | null): void {
+  if (!layer) return;
+  const patched = layer as unknown as PatchedMaplibreLayer;
+  patched._disposed = true;
+  if (typeof patched._transitionFrameId === 'number') {
+    window.cancelAnimationFrame(patched._transitionFrameId);
+    patched._transitionFrameId = null;
+  }
+  try {
+    map.stop();
+  } catch {
+    // ignore if map is already tearing down
+  }
+  try {
+    const mapWithProxy = map as unknown as { _proxy?: HTMLElement };
+    if (mapWithProxy._proxy && typeof patched._transitionEnd === 'function') {
+      L.DomEvent.off(mapWithProxy._proxy, L.DomUtil.TRANSITION_END, patched._transitionEnd, layer);
+    }
+  } catch {
+    // ignore proxy detach errors
+  }
+  try {
+    if (map.hasLayer(layer)) {
+      map.removeLayer(layer);
+    }
+  } catch {
+    // ignore partial WebGL layer teardown
   }
 }
 
@@ -178,7 +302,7 @@ function buildPopupElement(
     root.appendChild(addr);
   }
 
-  if (typeof item.distanceKm === 'number') {
+  if (typeof item.distanceKm === 'number' && Number.isFinite(item.distanceKm)) {
     const dist = document.createElement('p');
     dist.className = 'text-xs font-semibold text-teal-700 m-0';
     dist.textContent = `~ ${formatDistanceKm(item.distanceKm)} ${labels.distanceAwaySuffix}`;
@@ -209,14 +333,17 @@ function buildPopupElement(
     detailBtn.textContent = labels.viewDetails;
     detailBtn.addEventListener('click', () => onViewDetails(item.slug));
     actions.appendChild(detailBtn);
-  } else if (item.osmPermalink) {
-    const osmLink = document.createElement('a');
-    osmLink.href = item.osmPermalink;
-    osmLink.target = '_blank';
-    osmLink.rel = 'noopener noreferrer';
-    osmLink.className = 'text-emerald-700 underline';
-    osmLink.textContent = labels.osmViewRecordLink;
-    actions.appendChild(osmLink);
+  } else {
+    const safeOsmUrl = sanitizeExternalUrl(item.osmPermalink);
+    if (safeOsmUrl) {
+      const osmLink = document.createElement('a');
+      osmLink.href = safeOsmUrl;
+      osmLink.target = '_blank';
+      osmLink.rel = 'noopener noreferrer';
+      osmLink.className = 'text-emerald-700 underline';
+      osmLink.textContent = labels.osmViewRecordLink;
+      actions.appendChild(osmLink);
+    }
   }
 
   const dirLink = document.createElement('a');
@@ -378,24 +505,42 @@ export function HospitalMap({
     const resizeObserver =
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
-            map.invalidateSize({ animate: false });
+            if (mapRef.current !== map) return;
+            try {
+              map.invalidateSize({ animate: false });
+            } catch {
+              // ignore resize ticks during unmount
+            }
           })
         : null;
     resizeObserver?.observe(el);
 
     const frameId = window.requestAnimationFrame(() => {
-      map.invalidateSize({ animate: false });
+      if (mapRef.current !== map) return;
+      try {
+        map.invalidateSize({ animate: false });
+      } catch {
+        // ignore if already removed
+      }
     });
 
     return () => {
       window.cancelAnimationFrame(frameId);
       resizeObserver?.disconnect();
+      safeRemoveLayer(map, baseLayerRef.current);
+      safeRemoveLayer(map, markerLayerRef.current);
+      safeRemoveLayer(map, userLayerRef.current);
       baseLayerRef.current = null;
       markerLayerRef.current = null;
       userLayerRef.current = null;
       markersByIdRef.current.clear();
-      map.remove();
+      markerMetaByIdRef.current.clear();
       mapRef.current = null;
+      try {
+        map.remove();
+      } catch {
+        // ignore teardown errors
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -405,26 +550,27 @@ export function HospitalMap({
     const map = mapRef.current;
     if (!map) return;
 
+    let active = true;
+    let glMapRef: {
+      on?: (event: string, fn: () => void) => void;
+      off?: (event: string, fn: () => void) => void;
+    } | null = null;
+    let onGlError: (() => void) | null = null;
+
     setTileWarning(false);
 
     if (baseLayerRef.current) {
-      try {
-        map.removeLayer(baseLayerRef.current);
-      } catch {
-        // ignore partial WebGL layer teardown
-      }
+      safeRemoveLayer(map, baseLayerRef.current);
       baseLayerRef.current = null;
     }
 
     const cfg = getMapConfig();
 
     const attachRasterFallback = (tileUrl: string, attribution: string) => {
+      if (!active || mapRef.current !== map) return;
       if (baseLayerRef.current) {
-        try {
-          map.removeLayer(baseLayerRef.current);
-        } catch {
-          // ignore teardown errors
-        }
+        safeRemoveLayer(map, baseLayerRef.current);
+        baseLayerRef.current = null;
       }
       let tileErrorCount = 0;
       const tileLayer = L.tileLayer(tileUrl, {
@@ -432,12 +578,14 @@ export function HospitalMap({
         maxZoom: 19,
       });
       tileLayer.on('tileerror', () => {
+        if (!active) return;
         tileErrorCount += 1;
         if (tileErrorCount >= 4) {
           setTileWarning(true);
         }
       });
       tileLayer.on('load', () => {
+        if (!active) return;
         tileErrorCount = 0;
         setTileWarning(false);
       });
@@ -447,18 +595,29 @@ export function HospitalMap({
 
     if (cfg.provider === 'raster' && cfg.rasterTileUrl) {
       attachRasterFallback(cfg.rasterTileUrl, cfg.rasterAttribution);
-      return;
+      return () => {
+        active = false;
+      };
     }
 
     if (!supportsWebGL()) {
       attachRasterFallback(cfg.fallbackRasterTileUrl, cfg.rasterAttribution);
-      return;
+      return () => {
+        active = false;
+      };
     }
 
     let switchedToFallback = false;
     const switchOnceToRaster = () => {
-      if (switchedToFallback || mapRef.current !== map) return;
+      if (!active || switchedToFallback || mapRef.current !== map) return;
       switchedToFallback = true;
+      if (glMapRef && onGlError) {
+        try {
+          glMapRef.off?.('error', onGlError);
+        } catch {
+          // ignore
+        }
+      }
       attachRasterFallback(cfg.fallbackRasterTileUrl, cfg.rasterAttribution);
     };
 
@@ -468,6 +627,7 @@ export function HospitalMap({
         style: styleUrl,
         attributionControl: false,
       });
+      guardMaplibreLayer(glLayer);
       glLayer.addTo(map);
       baseLayerRef.current = glLayer;
 
@@ -480,13 +640,30 @@ export function HospitalMap({
 
       const glMap = glLayer.getMaplibreMap?.();
       if (glMap) {
-        glMap.on('error', () => {
+        glMapRef = glMap;
+        onGlError = () => {
           switchOnceToRaster();
-        });
+        };
+        glMap.on('error', onGlError);
       }
     } catch {
       switchOnceToRaster();
     }
+
+    return () => {
+      active = false;
+      if (glMapRef && onGlError) {
+        try {
+          glMapRef.off?.('error', onGlError);
+        } catch {
+          // ignore
+        }
+      }
+      if (baseLayerRef.current && mapRef.current === map) {
+        safeRemoveLayer(map, baseLayerRef.current);
+        baseLayerRef.current = null;
+      }
+    };
   }, [theme, tileRetryNonce]);
 
   const buildMarkerIcon = (item: UnifiedMarkerItem, isSelected: boolean): L.DivIcon => {
@@ -635,14 +812,31 @@ export function HospitalMap({
     marker.setZIndexOffset(800);
 
     const group = markerLayerRef.current;
-    if (group && 'zoomToShowLayer' in group && typeof group.zoomToShowLayer === 'function') {
-      group.zoomToShowLayer(marker, () => {
+    let active = true;
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    try {
+      if (group && 'zoomToShowLayer' in group && typeof group.zoomToShowLayer === 'function') {
+        group.zoomToShowLayer(marker, () => {
+          if (!active || mapRef.current !== map) return;
+          try {
+            marker.openPopup();
+          } catch {
+            // ignore if marker was removed mid-animation
+          }
+        });
+      } else {
+        map.panTo(marker.getLatLng(), { animate: !prefersReducedMotion });
         marker.openPopup();
-      });
-    } else {
-      map.panTo(marker.getLatLng(), { animate: true });
-      marker.openPopup();
+      }
+    } catch {
+      // ignore if marker/cluster transitioned during update
     }
+
+    return () => {
+      active = false;
+    };
   }, [selectedId]);
 
   // 5. Adjust viewport when user location arrives or marker set changes meaningfully (never locking pan/zoom)
@@ -660,35 +854,39 @@ export function HospitalMap({
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    if (userLocation && isValidCoordinate(userLocation.lat, userLocation.lng)) {
-      const nearestMarkers = unifiedMarkers.slice(0, 12);
-      if (nearestMarkers.length > 0) {
-        const bounds = L.latLngBounds([[userLocation.lat, userLocation.lng]]);
-        for (const m of nearestMarkers) {
-          bounds.extend([m.lat, m.lng]);
+    try {
+      if (userLocation && isValidCoordinate(userLocation.lat, userLocation.lng)) {
+        const nearestMarkers = unifiedMarkers.slice(0, 12);
+        if (nearestMarkers.length > 0) {
+          const bounds = L.latLngBounds([[userLocation.lat, userLocation.lng]]);
+          for (const m of nearestMarkers) {
+            bounds.extend([m.lat, m.lng]);
+          }
+          map.fitBounds(bounds, {
+            padding: [42, 42],
+            maxZoom: 14,
+            animate: !prefersReducedMotion,
+          });
+        } else {
+          map.setView([userLocation.lat, userLocation.lng], 12, { animate: !prefersReducedMotion });
         }
+        return;
+      }
+
+      if (unifiedMarkers.length === 1) {
+        map.setView([unifiedMarkers[0].lat, unifiedMarkers[0].lng], defaultZoom ?? 14, {
+          animate: !prefersReducedMotion,
+        });
+      } else if (unifiedMarkers.length > 1) {
+        const bounds = L.latLngBounds(unifiedMarkers.map((m) => [m.lat, m.lng] as [number, number]));
         map.fitBounds(bounds, {
-          padding: [42, 42],
+          padding: [36, 36],
           maxZoom: 14,
           animate: !prefersReducedMotion,
         });
-      } else {
-        map.setView([userLocation.lat, userLocation.lng], 12, { animate: !prefersReducedMotion });
       }
-      return;
-    }
-
-    if (unifiedMarkers.length === 1) {
-      map.setView([unifiedMarkers[0].lat, unifiedMarkers[0].lng], defaultZoom ?? 14, {
-        animate: !prefersReducedMotion,
-      });
-    } else if (unifiedMarkers.length > 1) {
-      const bounds = L.latLngBounds(unifiedMarkers.map((m) => [m.lat, m.lng] as [number, number]));
-      map.fitBounds(bounds, {
-        padding: [36, 36],
-        maxZoom: 14,
-        animate: !prefersReducedMotion,
-      });
+    } catch {
+      // ignore if map container was hidden or torn down before viewport sync
     }
   }, [userLocation, unifiedMarkers, defaultZoom]);
 

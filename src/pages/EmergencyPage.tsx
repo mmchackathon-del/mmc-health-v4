@@ -57,18 +57,22 @@ export function EmergencyPage() {
       setLocError(p3.directory.locationUnsupportedError);
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({
-          lat: Number(pos.coords.latitude.toFixed(5)),
-          lng: Number(pos.coords.longitude.toFixed(5)),
-        });
-      },
-      () => {
-        setLocError(p3.directory.locationDeniedError);
-      },
-      { enableHighAccuracy: false, timeout: 10000 }
-    );
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setCoords({
+            lat: Number(pos.coords.latitude.toFixed(5)),
+            lng: Number(pos.coords.longitude.toFixed(5)),
+          });
+        },
+        () => {
+          setLocError(p3.directory.locationDeniedError);
+        },
+        { enableHighAccuracy: false, timeout: 10000 }
+      );
+    } catch {
+      setLocError(p3.directory.locationUnavailableError);
+    }
   };
 
   const handleCopyCoordinates = async () => {
