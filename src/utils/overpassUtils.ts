@@ -1,6 +1,6 @@
-import type { HealthcareFacilityWithDetails } from '../types/database';
-import { sanitizeExternalUrl } from './facilityUtils';
-import { calculateDistanceKm, isValidCoordinate, type GeoCoordinates } from './geo';
+import type { HealthcareFacilityWithDetails } from '../types/database.ts';
+import { sanitizeExternalUrl } from './facilityUtils.ts';
+import { calculateDistanceKm, isValidCoordinate, type GeoCoordinates } from './geo.ts';
 
 export const OSM_NEARBY_RADIUS_OPTIONS_KM = [10, 25, 50] as const;
 export const DEFAULT_OSM_NEARBY_RADIUS_KM = 10;

@@ -2,8 +2,8 @@ import type {
   CountryRegistryConfig,
   EmergencyContactRecord,
   HealthcareFacilityWithDetails,
-} from '../types/database';
-import { calculateDistanceKm, isValidCoordinate, type GeoCoordinates } from './geo';
+} from '../types/database.ts';
+import { calculateDistanceKm, isValidCoordinate, type GeoCoordinates } from './geo.ts';
 
 export type FacilitySortOption = 'name_asc' | 'name_desc' | 'distance' | 'recently_verified';
 

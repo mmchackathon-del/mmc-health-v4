@@ -26,22 +26,25 @@ import {
  * Never accepts arbitrary URLs from clients (prevents SSRF).
  */
 export const OVERPASS_ENDPOINTS: readonly string[] = [
-  'https://overpass-api.de/api/interpreter',
   'https://lz4.overpass-api.de/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://z.overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
-  'https://z.overpass-api.de/api/interpreter',
 ];
 
 const OVERPASS_USER_AGENT =
   'SwasthyaSetu/1.0 (+https://swasthyasetu.health; live-hospital-discovery)';
-const DEFAULT_ENDPOINT_TIMEOUT_MS = 10_000;
+const DEFAULT_ENDPOINT_TIMEOUT_MS = 12_000;
+const MAX_TOTAL_BUDGET_MS = 24_000;
+const ENDPOINT_COOLDOWN_MS = 2 * 60 * 1000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 200;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 30;
-const RETRY_DELAY_MS = 350;
+const RETRY_DELAY_MS = 300;
+const MAX_RETRY_DELAY_MS = 2_000;
 
 export interface OverpassEndpointAttempt {
   endpointHost: string;
@@ -85,6 +88,7 @@ interface RateBucket {
 const SERVER_CACHE = new Map<string, CacheRecord>();
 const IN_FLIGHT = new Map<string, Promise<OverpassProxyResult>>();
 const RATE_BUCKETS = new Map<string, RateBucket>();
+const ENDPOINT_COOLDOWNS = new Map<string, number>();
 
 export function clearServerOverpassCache(): void {
   SERVER_CACHE.clear();
@@ -93,6 +97,41 @@ export function clearServerOverpassCache(): void {
 
 export function clearServerOverpassRateLimits(): void {
   RATE_BUCKETS.clear();
+}
+
+export function clearServerOverpassCooldowns(): void {
+  ENDPOINT_COOLDOWNS.clear();
+}
+
+export function computeBackoffDelayMs(
+  baseDelayMs: number,
+  attempt: number,
+  randomFn: () => number = Math.random
+): number {
+  if (baseDelayMs <= 0) return 0;
+  const exp = Math.min(MAX_RETRY_DELAY_MS, baseDelayMs * Math.pow(2, attempt));
+  const jitterFactor = 0.5 + Math.max(0, Math.min(1, randomFn()));
+  return Math.round(exp * jitterFactor);
+}
+
+function isHardDatabaseOutageSnippet(text: string): boolean {
+  return /open64|No such file or directory|osm3s_osm_base|Cannot allocate memory/i.test(text);
+}
+
+function orderEndpointsByHealth(endpoints: readonly string[], now: number): string[] {
+  const healthy: string[] = [];
+  const cooling: string[] = [];
+  for (const endpoint of endpoints) {
+    const until = ENDPOINT_COOLDOWNS.get(endpoint) ?? 0;
+    if (until > now) {
+      cooling.push(endpoint);
+    } else {
+      if (until > 0) ENDPOINT_COOLDOWNS.delete(endpoint);
+      healthy.push(endpoint);
+    }
+  }
+  // If every endpoint is cooling down, still try them all so recovery is never blocked.
+  return healthy.length > 0 ? healthy : cooling;
 }
 
 function getEndpointHost(url: string): string {
@@ -229,9 +268,11 @@ export interface QueryOverpassDeps {
   fetchImpl?: typeof fetch;
   endpoints?: readonly string[];
   timeoutMs?: number;
+  totalBudgetMs?: number;
   retryDelayMs?: number;
   useCache?: boolean;
   now?: () => number;
+  random?: () => number;
 }
 
 interface SingleRadiusOutcome {
@@ -248,25 +289,36 @@ async function fetchSingleRadiusFromOverpass(
   endpoints: readonly string[],
   timeoutMs: number,
   retryDelayMs: number,
+  deadlineMs: number,
   fetchImpl: typeof fetch,
+  nowFn: () => number,
+  randomFn: () => number,
   attempts: OverpassEndpointAttempt[]
 ): Promise<SingleRadiusOutcome> {
   const query = buildOverpassHealthcareQuery(coords, radiusKm);
   const body = new URLSearchParams({ data: query }).toString();
 
+  const orderedEndpoints = orderEndpointsByHealth(endpoints, nowFn());
   let sawRateLimit = false;
   let sawTimeout = false;
 
-  for (let i = 0; i < endpoints.length; i += 1) {
-    const endpoint = endpoints[i];
+  for (let i = 0; i < orderedEndpoints.length; i += 1) {
+    const remainingBudgetMs = deadlineMs - nowFn();
+    if (remainingBudgetMs <= 500) {
+      sawTimeout = true;
+      break;
+    }
+
+    const endpoint = orderedEndpoints[i];
     const endpointHost = getEndpointHost(endpoint);
-    // Give the primary endpoint one quick retry on transient gateway errors before moving on
-    const maxTries = i === 0 ? 1 : 0;
+    // Give healthy primary/secondary mirrors one bounded retry with exponential backoff + jitter
+    const maxTries = i < 2 ? 1 : 0;
+    const perAttemptTimeoutMs = Math.max(1000, Math.min(timeoutMs, remainingBudgetMs));
 
     for (let attempt = 0; attempt <= maxTries; attempt += 1) {
-      const start = Date.now();
+      const start = nowFn();
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const timer = setTimeout(() => controller.abort(), perAttemptTimeoutMs);
 
       try {
         const response = await fetchImpl(endpoint, {
@@ -280,7 +332,7 @@ async function fetchSingleRadiusFromOverpass(
           signal: controller.signal,
         });
 
-        const durationMs = Date.now() - start;
+        const durationMs = Math.max(0, nowFn() - start);
 
         if (!response.ok) {
           if (response.status === 429) sawRateLimit = true;
@@ -291,8 +343,19 @@ async function fetchSingleRadiusFromOverpass(
             error: `HTTP ${response.status}`,
             durationMs,
           });
-          if (attempt < maxTries && isRetryableOverpassStatus(response.status) && response.status !== 429) {
-            await sleep(retryDelayMs);
+          console.warn(
+            `[overpass-proxy] ${endpointHost} returned HTTP ${response.status} (${durationMs}ms, radius=${radiusKm}km)`
+          );
+          if (
+            attempt < maxTries &&
+            isRetryableOverpassStatus(response.status) &&
+            response.status !== 429 &&
+            response.status !== 406
+          ) {
+            const delay = computeBackoffDelayMs(retryDelayMs, attempt, randomFn);
+            if (delay > 0 && deadlineMs - nowFn() > delay + 1000) {
+              await sleep(delay);
+            }
             continue;
           }
           break;
@@ -304,20 +367,32 @@ async function fetchSingleRadiusFromOverpass(
         try {
           json = JSON.parse(rawText);
         } catch {
+          const isDbOutage = isHardDatabaseOutageSnippet(rawText);
+          if (isDbOutage) {
+            ENDPOINT_COOLDOWNS.set(endpoint, nowFn() + ENDPOINT_COOLDOWN_MS);
+          }
           attempts.push({
             endpointHost,
             status: response.status,
             ok: false,
-            error: contentType.includes('html')
-              ? 'Returned HTML instead of JSON'
-              : 'Invalid JSON response',
+            error: isDbOutage
+              ? 'Upstream Overpass database unavailable'
+              : contentType.includes('html')
+                ? 'Returned HTML instead of JSON'
+                : 'Invalid JSON response',
             durationMs,
           });
+          console.warn(
+            `[overpass-proxy] ${endpointHost} returned non-JSON payload${isDbOutage ? ' (cooling down mirror)' : ''} (${durationMs}ms)`
+          );
           break;
         }
 
         const runtimeError = hasOverpassRuntimeError(json);
         if (runtimeError) {
+          if (isHardDatabaseOutageSnippet(runtimeError)) {
+            ENDPOINT_COOLDOWNS.set(endpoint, nowFn() + ENDPOINT_COOLDOWN_MS);
+          }
           attempts.push({
             endpointHost,
             status: response.status,
@@ -325,11 +400,15 @@ async function fetchSingleRadiusFromOverpass(
             error: runtimeError.slice(0, 140),
             durationMs,
           });
+          console.warn(
+            `[overpass-proxy] ${endpointHost} runtime error: ${runtimeError.slice(0, 120)} (${durationMs}ms)`
+          );
           if (/timed out|timeout/i.test(runtimeError)) sawTimeout = true;
           break;
         }
 
         const items = parseOverpassResponse(json, coords);
+        ENDPOINT_COOLDOWNS.delete(endpoint);
         attempts.push({
           endpointHost,
           status: response.status,
@@ -338,18 +417,29 @@ async function fetchSingleRadiusFromOverpass(
         });
         return { ok: true, items, endpointHost };
       } catch (err) {
-        const durationMs = Date.now() - start;
+        const durationMs = Math.max(0, nowFn() - start);
         const isAbort = err instanceof Error && err.name === 'AbortError';
         if (isAbort) sawTimeout = true;
+        const safeErrText = isAbort
+          ? 'Request timed out'
+          : err instanceof Error
+            ? err.message.slice(0, 120)
+            : 'Network error';
         attempts.push({
           endpointHost,
           status: null,
           ok: false,
-          error: isAbort ? 'Request timed out' : err instanceof Error ? err.message : 'Network error',
+          error: safeErrText,
           durationMs,
         });
+        console.warn(
+          `[overpass-proxy] ${endpointHost} failed: ${safeErrText} (${durationMs}ms, radius=${radiusKm}km)`
+        );
         if (attempt < maxTries && !isAbort) {
-          await sleep(retryDelayMs);
+          const delay = computeBackoffDelayMs(retryDelayMs, attempt, randomFn);
+          if (delay > 0 && deadlineMs - nowFn() > delay + 1000) {
+            await sleep(delay);
+          }
           continue;
         }
         break;
@@ -468,23 +558,32 @@ export async function queryOverpassWithFallback(
   const fetchImpl = deps.fetchImpl ?? fetch;
   const endpoints = deps.endpoints ?? getActiveOverpassEndpoints();
   const timeoutMs = deps.timeoutMs ?? DEFAULT_ENDPOINT_TIMEOUT_MS;
+  const totalBudgetMs = deps.totalBudgetMs ?? MAX_TOTAL_BUDGET_MS;
   const retryDelayMs = deps.retryDelayMs ?? RETRY_DELAY_MS;
+  const randomFn = deps.random ?? Math.random;
 
   const work = (async (): Promise<OverpassProxyResult> => {
     const attempts: OverpassEndpointAttempt[] = [];
     const radii = expandRadius ? getRadiusExpansionSequence(requestedRadiusKm) : [requestedRadiusKm];
+    const deadlineMs = nowFn() + totalBudgetMs;
 
     let bestOutcome: SingleRadiusOutcome | null = null;
     let finalRadiusKm = requestedRadiusKm;
 
     for (const candidateRadiusKm of radii) {
+      if (bestOutcome && bestOutcome.ok && deadlineMs - nowFn() < 1500) {
+        break;
+      }
       const outcome = await fetchSingleRadiusFromOverpass(
         params.coords,
         candidateRadiusKm,
         endpoints,
         timeoutMs,
         retryDelayMs,
+        deadlineMs,
         fetchImpl,
+        nowFn,
+        randomFn,
         attempts
       );
 
@@ -652,25 +751,48 @@ export async function handleNearbyHospitalsRequest(
   const expandRadius = expandRaw !== '0' && expandRaw !== 'false';
   const forceRefresh = refreshRaw === '1' || refreshRaw === 'true';
 
-  const result = await queryOverpassWithFallback({
-    coords: { lat, lng },
-    radiusKm,
-    expandRadius,
-    forceRefresh,
-  });
+  try {
+    const result = await queryOverpassWithFallback({
+      coords: { lat, lng },
+      radiusKm,
+      expandRadius,
+      forceRefresh,
+    });
 
-  if (!result.ok) {
-    const status =
-      result.errorCode === 'rate_limited'
-        ? 429
-        : result.errorCode === 'timeout'
-          ? 504
-          : result.errorCode === 'invalid_coords'
-            ? 400
-            : 503;
-    sendJson(res, status, result);
-    return;
+    if (!result.ok) {
+      const status =
+        result.errorCode === 'rate_limited'
+          ? 429
+          : result.errorCode === 'timeout'
+            ? 504
+            : result.errorCode === 'invalid_coords'
+              ? 400
+              : 503;
+      console.warn(
+        `[overpass-proxy] nearby search failed with ${result.errorCode} (HTTP ${status}) for (${lat.toFixed(3)}, ${lng.toFixed(3)}, r=${radiusKm}km, attempts=${result.attempts.length})`
+      );
+      sendJson(res, status, result);
+      return;
+    }
+
+    sendJson(res, 200, result, result.fromCache ? 'private, max-age=60' : 'private, max-age=120');
+  } catch (err) {
+    console.error('[overpass-proxy] unexpected error handling /api/hospitals/nearby:', err);
+    sendJson(res, 500, {
+      ok: false,
+      items: [],
+      counts: { total: 0, hospitals: 0, clinics: 0, doctors: 0, other: 0 },
+      fromCache: false,
+      cachedAt: null,
+      radiusKm,
+      requestedRadiusKm: radiusKm,
+      expandedRadius: false,
+      endpointHost: null,
+      attempts: [],
+      attribution: '© OpenStreetMap contributors',
+      errorCode: 'unavailable',
+      error:
+        'An unexpected server error occurred while searching nearby hospitals. Please retry in a moment.',
+    });
   }
-
-  sendJson(res, 200, result, result.fromCache ? 'private, max-age=60' : 'private, max-age=120');
 }

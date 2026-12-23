@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   clearServerOverpassCache,
+  clearServerOverpassCooldowns,
   clearServerOverpassRateLimits,
+  computeBackoffDelayMs,
   getActiveOverpassEndpoints,
   OVERPASS_ENDPOINTS,
   queryOverpassWithFallback,
@@ -246,4 +248,90 @@ test('getActiveOverpassEndpoints blocks arbitrary non-allowlisted URLs (SSRF saf
   const valid = getActiveOverpassEndpoints('https://lz4.overpass-api.de/api/interpreter');
   assert.equal(valid[0], 'https://lz4.overpass-api.de/api/interpreter');
   assert.equal(valid.length, OVERPASS_ENDPOINTS.length);
+  assert.equal(OVERPASS_ENDPOINTS[0], 'https://lz4.overpass-api.de/api/interpreter');
+  assert.equal(OVERPASS_ENDPOINTS[1], 'https://overpass-api.de/api/interpreter');
+  assert.equal(OVERPASS_ENDPOINTS[2], 'https://maps.mail.ru/osm/tools/overpass/api/interpreter');
 });
+
+test('retries HTTP 500 once with bounded exponential backoff + jitter before falling back', async () => {
+  clearServerOverpassCache();
+  clearServerOverpassCooldowns();
+
+  assert.equal(computeBackoffDelayMs(300, 0, () => 0), 150);
+  assert.equal(computeBackoffDelayMs(300, 0, () => 1), 450);
+  assert.equal(computeBackoffDelayMs(300, 1, () => 0.5), 600);
+  assert.equal(computeBackoffDelayMs(1000, 5, () => 0.5), 2000);
+
+  const calls: string[] = [];
+  const res = await queryOverpassWithFallback(
+    { coords: KATHMANDU, radiusKm: 10, expandRadius: false },
+    {
+      endpoints: [
+        'https://primary500.example.test/api/interpreter',
+        'https://fallback200.example.test/api/interpreter',
+      ],
+      retryDelayMs: 5,
+      random: () => 0.5,
+      useCache: false,
+      fetchImpl: (async (input) => {
+        const host = new URL(String(input)).host;
+        calls.push(host);
+        if (host === 'primary500.example.test') {
+          return textResponse('Internal Server Error', 500, 'text/plain');
+        }
+        return jsonResponse({ elements: SAMPLE_ELEMENTS });
+      }) as typeof fetch,
+    }
+  );
+
+  assert.equal(res.ok, true);
+  assert.equal(res.endpointHost, 'fallback200.example.test');
+  assert.deepEqual(calls, [
+    'primary500.example.test',
+    'primary500.example.test',
+    'fallback200.example.test',
+  ]);
+});
+
+test('cools down mirrors reporting open64 database outage and prioritizes healthy mirrors next call', async () => {
+  clearServerOverpassCache();
+  clearServerOverpassCooldowns();
+  let fakeNow = 1_000_000;
+  const orderPerRun: string[][] = [];
+
+  for (let run = 0; run < 2; run += 1) {
+    const seen: string[] = [];
+    const res = await queryOverpassWithFallback(
+      { coords: KATHMANDU, radiusKm: 10, expandRadius: false },
+      {
+        endpoints: [
+          'https://broken-db.example.test/api/interpreter',
+          'https://healthy.example.test/api/interpreter',
+        ],
+        now: () => fakeNow,
+        useCache: false,
+        fetchImpl: (async (input) => {
+          const host = new URL(String(input)).host;
+          seen.push(host);
+          if (host === 'broken-db.example.test') {
+            return textResponse(
+              '<html><strong>Error</strong>: runtime error: open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base Unix</html>',
+              200,
+              'text/html; charset=utf-8'
+            );
+          }
+          return jsonResponse({ elements: SAMPLE_ELEMENTS });
+        }) as typeof fetch,
+      }
+    );
+    assert.equal(res.ok, true);
+    assert.equal(res.endpointHost, 'healthy.example.test');
+    orderPerRun.push(seen);
+    fakeNow += 10_000;
+  }
+
+  assert.deepEqual(orderPerRun[0], ['broken-db.example.test', 'healthy.example.test']);
+  assert.deepEqual(orderPerRun[1], ['healthy.example.test']);
+  clearServerOverpassCooldowns();
+});
+

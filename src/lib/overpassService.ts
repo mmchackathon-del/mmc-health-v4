@@ -54,11 +54,12 @@ const MAX_CACHE_ENTRIES = 60;
 const PROXY_TIMEOUT_MS = 22_000;
 const DIRECT_ENDPOINT_TIMEOUT_MS = 10_000;
 
+// maps.mail.ru is placed first for browser fallback because it supports CORS (ACAO: *).
+// Primary server-side requests use lz4.overpass-api.de and overpass-api.de with User-Agent.
 const DIRECT_FALLBACK_ENDPOINTS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://lz4.overpass-api.de/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
+  'https://lz4.overpass-api.de/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
 ] as const;
 
 function makeCacheKey(coords: GeoCoordinates, radiusKm: number, expandRadius: boolean): string {
@@ -127,13 +128,10 @@ function linkAbortSignal(
 }
 
 function getDirectEndpoints(): string[] {
+  const list: string[] = [...DIRECT_FALLBACK_ENDPOINTS];
   const configured = getMapConfig().overpassApiUrl;
-  const list: string[] = [];
-  if (configured && /^https:\/\//i.test(configured)) {
+  if (configured && /^https:\/\//i.test(configured) && !list.includes(configured)) {
     list.push(configured);
-  }
-  for (const fallback of DIRECT_FALLBACK_ENDPOINTS) {
-    if (!list.includes(fallback)) list.push(fallback);
   }
   return list;
 }
@@ -358,8 +356,9 @@ export async function fetchNearbyOsmHealthcare(params: {
         signal: controller.signal,
       });
 
-      // Static-only hosting without Express/Vercel /api/hospitals/nearby -> try direct fallback
-      if (response.status === 404) {
+      // If the proxy route is missing (404) or hits an internal error (500/502) on a deployment,
+      // try the free CORS-enabled OpenStreetMap mirror directly before giving up.
+      if (response.status === 404 || response.status === 500 || response.status === 502) {
         cleanup();
         const fallbackRes = await fetchDirectOverpassFallback(
           params.coords,
@@ -379,6 +378,16 @@ export async function fetchNearbyOsmHealthcare(params: {
             expandedRadius: fallbackRes.expandedRadius,
             endpointHost: fallbackRes.endpointHost,
           });
+          return fallbackRes;
+        }
+        // If direct fallback also fails, still return a structured friendly error (never crash).
+        if (response.status !== 404) {
+          return {
+            ...fallbackRes,
+            error:
+              fallbackRes.error ??
+              `Live OpenStreetMap discovery is temporarily unavailable (HTTP ${response.status}). Verified directory listings remain available.`,
+          };
         }
         return fallbackRes;
       }
