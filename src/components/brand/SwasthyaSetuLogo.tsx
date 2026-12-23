@@ -1,69 +1,40 @@
 import type { LanguageCode } from '../../utils/storage';
 
+export const BRAND_LOGO_SRC =
+  '/assets/aistudio/Stylised_Red_Anatomical_Heart_Emblem_a149b256.png';
+
 export interface SwasthyaSetuMarkProps {
   size?: number;
   surface?: 'auto' | 'light' | 'dark';
+  animate?: boolean;
   className?: string;
 }
 
 export function SwasthyaSetuMark({
-  size = 32,
+  size = 34,
   surface = 'auto',
+  animate = true,
   className = '',
 }: SwasthyaSetuMarkProps) {
-  const containerClass =
-    surface === 'dark'
-      ? 'text-[#F87171]'
-      : surface === 'light'
-        ? 'text-[#B91C1C]'
-        : 'text-brand';
-
-  const bridgeStroke =
-    surface === 'dark'
-      ? '#2A090B'
-      : surface === 'light'
-        ? '#FFFFFF'
-        : 'var(--cc-on-brand)';
-
-  const horizonStroke =
-    surface === 'dark'
-      ? '#3F191E'
-      : surface === 'light'
-        ? '#FEE2E2'
-        : 'var(--cc-brand-soft)';
-
-  const nodeFill =
-    surface === 'dark'
-      ? '#FCD34D'
-      : surface === 'light'
-        ? '#FEF3C7'
-        : 'var(--cc-accent)';
+  const plateClass =
+    surface === 'dark' ? 'rounded-xl bg-white p-1 shadow-[var(--cc-shadow-sm)]' : '';
 
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 40 40"
-      fill="none"
+    <span
+      style={{ width: size, height: size }}
       aria-hidden="true"
-      className={`shrink-0 ${containerClass} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center select-none ${plateClass} ${className}`}
     >
-      {/* Clean rounded healthcare tile foundation */}
-      <rect x="2" y="2" width="36" height="36" rx="11" fill="currentColor" />
-      {/* Subtle horizon bridge deck connecting people & care */}
-      <path d="M8 27H32" stroke={horizonStroke} strokeWidth="2.2" strokeLinecap="round" />
-      {/* Two steady pillars */}
-      <path d="M13 27V21.5M27 27V21.5" stroke={bridgeStroke} strokeWidth="2.2" strokeLinecap="round" />
-      {/* Primary architectural Setu bridge span */}
-      <path
-        d="M9.5 26.5C10.5 18.5 14.8 14 20 14C25.2 14 29.5 18.5 30.5 26.5"
-        stroke={bridgeStroke}
-        strokeWidth="2.5"
-        strokeLinecap="round"
+      <img
+        src={BRAND_LOGO_SRC}
+        alt=""
+        width={1312}
+        height={1199}
+        draggable={false}
+        decoding="async"
+        className={`h-full w-full object-contain ${animate ? 'cc-heartbeat' : ''}`}
       />
-      {/* Subtle apex care beacon connecting both sides */}
-      <circle cx="20" cy="11.5" r="3" fill={nodeFill} stroke={bridgeStroke} strokeWidth="1.2" />
-    </svg>
+    </span>
   );
 }
 
@@ -73,6 +44,7 @@ export interface SwasthyaSetuLogoProps {
   language?: LanguageCode;
   showTagline?: boolean;
   showBilingual?: boolean;
+  animate?: boolean;
   className?: string;
 }
 
@@ -82,6 +54,7 @@ export function SwasthyaSetuLogo({
   language = 'en',
   showTagline = false,
   showBilingual = false,
+  animate = true,
   className = '',
 }: SwasthyaSetuLogoProps) {
   const titleColor =
@@ -104,13 +77,20 @@ export function SwasthyaSetuLogo({
     language === 'ne' ? 'स्वास्थ्य सेवासँग जोड्ने सेतु' : 'Connecting You to Better Healthcare';
 
   if (variant === 'compact') {
-    return <SwasthyaSetuMark size={30} surface={surface} className={className} />;
+    return (
+      <SwasthyaSetuMark
+        size={32}
+        surface={surface}
+        animate={animate}
+        className={className}
+      />
+    );
   }
 
   if (variant === 'sidebar') {
     return (
       <div className={`flex items-center gap-3 ${className}`}>
-        <SwasthyaSetuMark size={36} surface={surface} />
+        <SwasthyaSetuMark size={40} surface={surface} animate={animate} />
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-1.5">
             <span className={`font-display text-base font-bold tracking-tight ${titleColor}`}>
@@ -126,7 +106,11 @@ export function SwasthyaSetuLogo({
 
   return (
     <span className={`inline-flex items-center gap-2.5 whitespace-nowrap ${className}`}>
-      <SwasthyaSetuMark size={32} surface={surface} />
+      <SwasthyaSetuMark
+        size={showTagline ? 40 : 34}
+        surface={surface}
+        animate={animate}
+      />
       <span className="flex flex-col leading-none">
         <span className="flex items-baseline gap-2">
           <span className={`font-display text-lg font-bold tracking-tight ${titleColor}`}>

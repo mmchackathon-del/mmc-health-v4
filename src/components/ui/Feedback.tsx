@@ -1,5 +1,6 @@
 import React from 'react';
 import { ImageOff } from 'lucide-react';
+import { SwasthyaSetuMark } from '../brand/SwasthyaSetuLogo';
 
 interface ImageWithFallbackProps {
   src: string;
@@ -80,12 +81,9 @@ export function LoadingState({ label }: { label: string }) {
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-[240px] items-center justify-center gap-3 rounded-2xl border border-border bg-surface p-8 text-sm font-medium text-ink-muted shadow-[var(--cc-shadow-sm)]"
+      className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-surface p-8 text-sm font-medium text-ink-muted shadow-[var(--cc-shadow-sm)]"
     >
-      <span
-        className="h-5 w-5 animate-spin rounded-full border-2 border-border-strong border-t-brand"
-        aria-hidden="true"
-      />
+      <SwasthyaSetuMark size={36} />
       <span>{label}</span>
     </div>
   );

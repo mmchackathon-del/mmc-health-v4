@@ -63,8 +63,8 @@ export function PatientDashboardPage() {
           <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3.5">
-                <div className="hidden rounded-xl bg-white/15 p-2 backdrop-blur-xs sm:block">
-                  <SwasthyaSetuMark size={36} />
+                <div className="hidden sm:block">
+                  <SwasthyaSetuMark size={44} surface="dark" />
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-on-brand/90">{p2.dashboards.patientTitle}</p>

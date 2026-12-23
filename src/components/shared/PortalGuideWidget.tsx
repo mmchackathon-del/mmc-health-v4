@@ -171,7 +171,7 @@ export function PortalGuideWidget() {
           <header className="flex items-start justify-between gap-2 border-b border-border bg-surface-subtle px-4 py-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <SwasthyaSetuMark size={20} />
+                <SwasthyaSetuMark size={24} />
                 <h2 className="truncate font-display text-base font-bold text-ink">
                   {p8.portalGuide.title}
                 </h2>

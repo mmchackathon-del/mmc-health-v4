@@ -11,6 +11,7 @@ import { NotificationProvider } from './context/NotificationContext';
 import { PatientGeminiKeyProvider } from './context/PatientGeminiKeyContext';
 import { CallOverlay } from './components/chat/CallOverlay';
 import { Layout } from './components/layout/Layout';
+import { SwasthyaSetuMark } from './components/brand/SwasthyaSetuLogo';
 import { AppErrorBoundary } from './components/shared/AppErrorBoundary';
 import {
   getAppointmentIdFromPath,
@@ -97,9 +98,10 @@ function RouteLoadingFallback() {
     <div
       role="status"
       aria-live="polite"
-      className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-ink-muted"
+      className="mx-auto flex max-w-4xl flex-col items-center justify-center gap-3 px-4 py-16 text-center text-sm font-medium text-ink-muted"
     >
-      Loading SwasthyaSetu module...
+      <SwasthyaSetuMark size={48} />
+      <span>Loading SwasthyaSetu module...</span>
     </div>
   );
 }
