@@ -120,6 +120,7 @@ async function pushCallBrowserNotice(
 export function CallProvider({ children }: { children: React.ReactNode }) {
   const { user, session, configured } = useAuth();
   const { pushToast, p7 } = useApp();
+  const userId = user?.id ?? null;
 
   const [activeSession, setActiveSession] = useState<CallSessionRecord | null>(null);
   const [incomingSession, setIncomingSession] = useState<CallSessionRecord | null>(null);
@@ -586,10 +587,11 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
-  // Global incoming call & status listener (strictly authenticated)
+  // Global incoming call & status listener (strictly authenticated).
+  // Keyed on userId so JWT token refreshes never tear down Realtime.
   useEffect(() => {
-    if (!user || !configured) return;
-    const channel = subscribeToIncomingCalls(user.id, {
+    if (!userId || !configured) return;
+    const channel = subscribeToIncomingCalls(userId, {
       onIncomingCall: (incoming) => {
         if (incoming.status === 'ringing' && !activeSessionRef.current) {
           setIncomingSession(incoming);
@@ -628,7 +630,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         // Initiator: once recipient accepts, clear ringing timer and send SDP offer
         if (
           updated.status === 'accepted' &&
-          updated.initiated_by === user.id &&
+          updated.initiated_by === userId &&
           rtcRef.current &&
           offerSentForCallIdRef.current !== updated.id
         ) {
@@ -673,7 +675,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     });
     return () => removeRealtimeChannel(channel);
   }, [
-    user,
+    userId,
     configured,
     cleanupCallMedia,
     pushToast,
@@ -685,7 +687,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
   // Clear call state on sign-out / account switch
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       cleanupCallMedia();
       setActiveSession(null);
       setIncomingSession(null);
@@ -695,7 +697,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       setPeerRole(null);
       setLastCallParams(null);
     }
-  }, [user, cleanupCallMedia]);
+  }, [userId, cleanupCallMedia]);
 
   // Best-effort hangup on tab close
   useEffect(() => {

@@ -140,21 +140,27 @@ export async function markAllNotificationsRead(userId: string): Promise<ServiceR
   return handleError(rpcRes.error, 0);
 }
 
+let notificationChannelSeq = 0;
+
 export function subscribeToUserNotifications(
   userId: string,
   handlers: {
     onInsert: (notification: UserNotificationRecord) => void;
     onUpdate: (notification: UserNotificationRecord) => void;
     onStatusChange?: (status: string) => void;
-  }
+  },
+  accessToken?: string | null
 ): RealtimeChannel | null {
   if (!isSupabaseConfigured || !supabase) return null;
 
-  const topic = `user-notifications:${userId}`;
-  const existing = supabase.getChannels().find((ch) => ch.topic === `realtime:${topic}`);
-  if (existing) {
-    void supabase.removeChannel(existing);
+  if (accessToken) {
+    supabase.realtime.setAuth(accessToken);
   }
+
+  // Unique topic prevents async removeChannel() of a previous channel from
+  // colliding with or tearing down a newly created subscription (StrictMode/reconnects).
+  notificationChannelSeq += 1;
+  const topic = `user-notifications:${userId}:${notificationChannelSeq}`;
 
   return supabase
     .channel(topic)
@@ -166,11 +172,18 @@ export function subscribeToUserNotifications(
         table: 'user_notifications',
         filter: `user_id=eq.${userId}`,
       },
-      async (payload) => {
+      (payload) => {
         const raw = payload.new as UserNotificationRecord | undefined;
         if (!raw || raw.user_id !== userId) return;
-        const [hydrated] = await hydrateNotificationSenders([raw]);
-        handlers.onInsert(hydrated ?? raw);
+        // Dispatch immediately so badge, panel, and pop-up update without waiting on RPC hydration
+        handlers.onInsert(raw);
+        if (raw.sender_id) {
+          void hydrateNotificationSenders([raw]).then(([hydrated]) => {
+            if (hydrated && hydrated.sender_name) {
+              handlers.onUpdate(hydrated);
+            }
+          });
+        }
       }
     )
     .on(
@@ -181,13 +194,17 @@ export function subscribeToUserNotifications(
         table: 'user_notifications',
         filter: `user_id=eq.${userId}`,
       },
-      async (payload) => {
+      (payload) => {
         const raw = payload.new as UserNotificationRecord | undefined;
         if (!raw || raw.user_id !== userId) return;
-        const [hydrated] = raw.sender_id
-          ? await hydrateNotificationSenders([raw])
-          : [raw];
-        handlers.onUpdate(hydrated ?? raw);
+        handlers.onUpdate(raw);
+        if (raw.sender_id && !raw.sender_name) {
+          void hydrateNotificationSenders([raw]).then(([hydrated]) => {
+            if (hydrated && hydrated.sender_name) {
+              handlers.onUpdate(hydrated);
+            }
+          });
+        }
       }
     )
     .subscribe((status) => {

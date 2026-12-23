@@ -90,50 +90,87 @@ export async function fetchAuthorizedPeerProfiles(
           });
         }
       }
-      if (result.size < uniqueIds.length) {
-        console.warn(
-          '[SwasthyaSetu] Some peer profiles could not be resolved via get_authorized_peer_profiles.',
-          { requested: uniqueIds.length, resolved: result.size }
-        );
+      if (result.size >= uniqueIds.length) {
+        return result;
       }
-      return result;
+      console.warn(
+        '[SwasthyaSetu] Some peer profiles could not be resolved via get_authorized_peer_profiles.',
+        { requested: uniqueIds.length, resolved: result.size }
+      );
     }
     if (rpcRes.error) {
       console.warn(
-        '[SwasthyaSetu] get_authorized_peer_profiles failed — ensure migrations 0014 and 0015 are applied.',
+        '[SwasthyaSetu] get_authorized_peer_profiles failed — ensure migrations 0014–0016 are applied.',
         { code: rpcRes.error.code ?? 'unknown' }
       );
     }
   } catch {
     console.warn(
-      '[SwasthyaSetu] get_authorized_peer_profiles threw unexpectedly — falling back to doctor_profiles only.'
+      '[SwasthyaSetu] get_authorized_peer_profiles threw unexpectedly — trying safe fallbacks.'
     );
   }
 
-  try {
-    const { data } = await supabase
-      .from('doctor_profiles')
-      .select('user_id, full_name, photo_url')
-      .in('user_id', uniqueIds);
-    for (const row of (data ?? []) as Array<{
-      user_id: string;
-      full_name: string | null;
-      photo_url: string | null;
-    }>) {
-      if (row.user_id && row.full_name) {
-        result.set(row.user_id, {
-          user_id: row.user_id,
-          display_name: resolvePeerDisplayName(row.full_name, 'doctor'),
-          avatar_url:
-            typeof row.photo_url === 'string' && row.photo_url.startsWith('https://')
-              ? row.photo_url
-              : null,
-          role: 'doctor',
-        });
+  // Safe fallback for projects with an authorized profiles SELECT policy
+  // (selects strictly display_name & avatar_url — NEVER email, phone, DOB, or address).
+  const unresolvedAfterRpc = uniqueIds.filter((id) => !result.has(id));
+  if (unresolvedAfterRpc.length > 0) {
+    try {
+      const { data: profileRows, error: profileErr } = await supabase
+        .from('profiles')
+        .select('id, display_name, avatar_url')
+        .in('id', unresolvedAfterRpc);
+      if (!profileErr && Array.isArray(profileRows)) {
+        for (const row of profileRows as Array<{
+          id: string;
+          display_name: string | null;
+          avatar_url: string | null;
+        }>) {
+          const cleanName = typeof row.display_name === 'string' ? row.display_name.trim() : '';
+          if (row.id && cleanName) {
+            result.set(row.id, {
+              user_id: row.id,
+              display_name: resolvePeerDisplayName(cleanName, 'patient'),
+              avatar_url:
+                typeof row.avatar_url === 'string' && row.avatar_url.startsWith('https://')
+                  ? row.avatar_url
+                  : null,
+              role: 'patient',
+            });
+          }
+        }
       }
+    } catch {
+      // Blocked by RLS (expected if migration 0014/0015/0016 has not been applied)
     }
-  } catch {
-    // Safe empty map fallback
+  }
+
+  const unresolvedAfterProfiles = uniqueIds.filter((id) => !result.has(id));
+  if (unresolvedAfterProfiles.length > 0) {
+    try {
+      const { data } = await supabase
+        .from('doctor_profiles')
+        .select('user_id, full_name, photo_url')
+        .in('user_id', unresolvedAfterProfiles);
+      for (const row of (data ?? []) as Array<{
+        user_id: string;
+        full_name: string | null;
+        photo_url: string | null;
+      }>) {
+        if (row.user_id && row.full_name) {
+          result.set(row.user_id, {
+            user_id: row.user_id,
+            display_name: resolvePeerDisplayName(row.full_name, 'doctor'),
+            avatar_url:
+              typeof row.photo_url === 'string' && row.photo_url.startsWith('https://')
+                ? row.photo_url
+                : null,
+            role: 'doctor',
+          });
+        }
+      }
+    } catch {
+      // Safe empty map fallback
+    }
   }
 
   return result;
@@ -182,16 +219,19 @@ export async function fetchConversations(
   if (list.length === 0) return { ok: true, data: [] };
 
   const convIds = list.map((c) => c.id);
-  const peerIds = Array.from(
-    new Set(list.map((c) => (c.patient_id === currentUserId ? c.doctor_id : c.patient_id)))
-  );
 
-  const [peerMap, membersRes, unreadMsgsRes] = await Promise.all([
-    fetchAuthorizedPeerProfiles(peerIds),
+  // Fetch conversation_members first so we can safely resolve peer_user_id even
+  // on legacy schemas where conversations omit patient_id/doctor_id columns.
+  const [membersRes, allMembersRes, unreadMsgsRes] = await Promise.all([
     supabase
       .from('conversation_members')
       .select('conversation_id, last_read_at')
       .eq('user_id', currentUserId),
+    supabase
+      .from('conversation_members')
+      .select('conversation_id, user_id, member_role')
+      .in('conversation_id', convIds)
+      .neq('user_id', currentUserId),
     supabase
       .from('messages')
       .select('id, conversation_id, sender_id, message_type, delivery_status, created_at')
@@ -201,6 +241,39 @@ export async function fetchConversations(
       .order('created_at', { ascending: false })
       .limit(500),
   ]);
+
+  const memberPeerByConv = new Map<string, { user_id: string; role: 'patient' | 'doctor' }>();
+  for (const m of (allMembersRes.data ?? []) as Array<{
+    conversation_id: string;
+    user_id: string;
+    member_role?: string;
+  }>) {
+    if (m.conversation_id && m.user_id) {
+      memberPeerByConv.set(m.conversation_id, {
+        user_id: m.user_id,
+        role: m.member_role === 'doctor' ? 'doctor' : 'patient',
+      });
+    }
+  }
+
+  const resolvePeerIdForConv = (c: ConversationRecord): string => {
+    if (c.patient_id && c.doctor_id) {
+      return c.patient_id === currentUserId ? c.doctor_id : c.patient_id;
+    }
+    return memberPeerByConv.get(c.id)?.user_id ?? c.patient_id ?? c.doctor_id ?? '';
+  };
+
+  const resolvePeerRoleForConv = (c: ConversationRecord): 'patient' | 'doctor' => {
+    if (c.patient_id && c.doctor_id) {
+      return c.patient_id === currentUserId ? 'doctor' : 'patient';
+    }
+    return memberPeerByConv.get(c.id)?.role ?? 'patient';
+  };
+
+  const peerIds = Array.from(
+    new Set(list.map(resolvePeerIdForConv).filter((id) => Boolean(id)))
+  );
+  const peerMap = await fetchAuthorizedPeerProfiles(peerIds);
 
   const readMap = new Map<string, string | null>();
   for (const m of (membersRes.data ?? []) as Array<{ conversation_id: string; last_read_at: string | null }>) {
@@ -217,16 +290,18 @@ export async function fetchConversations(
   return {
     ok: true,
     data: list.map((c) => {
-      const peerId = c.patient_id === currentUserId ? c.doctor_id : c.patient_id;
-      const peerRole = c.patient_id === currentUserId ? 'doctor' : 'patient';
+      const peerId = resolvePeerIdForConv(c);
+      const fallbackRole = resolvePeerRoleForConv(c);
       const peer = peerMap.get(peerId);
+      const effectiveRole: 'patient' | 'doctor' =
+        peer?.role === 'doctor' ? 'doctor' : peer?.role === 'patient' ? 'patient' : fallbackRole;
       const lastReadAt = readMap.get(c.id) ?? null;
       const unreadCount = countUnreadMessages(msgsByConv.get(c.id) ?? [], currentUserId, lastReadAt);
       return {
         ...c,
         peer_user_id: peerId,
-        peer_role: peerRole,
-        peer_name: resolvePeerDisplayName(peer?.display_name, peerRole),
+        peer_role: effectiveRole,
+        peer_name: resolvePeerDisplayName(peer?.display_name, effectiveRole),
         peer_avatar_url: peer?.avatar_url ?? null,
         last_read_at: lastReadAt,
         unread_count: unreadCount,
@@ -602,6 +677,8 @@ export async function fetchTurnIceServers(
   }
 }
 
+let chatChannelSeq = 0;
+
 export function subscribeToConversation(
   conversationId: string,
   currentUserId: string,
@@ -614,7 +691,8 @@ export function subscribeToConversation(
 ): RealtimeChannel | null {
   if (!isSupabaseConfigured || !supabase) return null;
 
-  const channel = supabase.channel(`conv:${conversationId}`, {
+  chatChannelSeq += 1;
+  const channel = supabase.channel(`conv:${conversationId}:${chatChannelSeq}`, {
     config: { presence: { key: currentUserId } },
   });
 
@@ -673,8 +751,9 @@ export function subscribeToCallSignals(
   onStatusChange?: (status: string) => void
 ): RealtimeChannel | null {
   if (!isSupabaseConfigured || !supabase) return null;
+  chatChannelSeq += 1;
   return supabase
-    .channel(`call-sig:${callSessionId}:${currentUserId}`)
+    .channel(`call-sig:${callSessionId}:${currentUserId}:${chatChannelSeq}`)
     .on(
       'postgres_changes',
       {
@@ -704,8 +783,9 @@ export function subscribeToIncomingCalls(
   }
 ): RealtimeChannel | null {
   if (!isSupabaseConfigured || !supabase) return null;
+  chatChannelSeq += 1;
   return supabase
-    .channel(`user-calls:${currentUserId}`)
+    .channel(`user-calls:${currentUserId}:${chatChannelSeq}`)
     .on(
       'postgres_changes',
       {
@@ -752,8 +832,9 @@ export function subscribeToUserConversations(
   }
 ): RealtimeChannel | null {
   if (!isSupabaseConfigured || !supabase) return null;
+  chatChannelSeq += 1;
   return supabase
-    .channel(`user-convs:${currentUserId}`)
+    .channel(`user-convs:${currentUserId}:${chatChannelSeq}`)
     .on(
       'postgres_changes',
       {

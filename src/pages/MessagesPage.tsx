@@ -58,6 +58,7 @@ export function MessagesPage() {
   const { p7, currentSearch, navigate, pushToast } = useApp();
   const { user, configured } = useAuth();
   const { startCall, callBusy } = useCall();
+  const userId = user?.id ?? null;
 
   const [sidebarTab, setSidebarTab] = useState<'chats' | 'history'>('chats');
   const [conversations, setConversations] = useState<ConversationRecord[]>([]);
@@ -159,11 +160,11 @@ export function MessagesPage() {
   );
 
   const loadSidebar = useCallback(async () => {
-    if (!user || !configured) return;
+    if (!userId || !configured) return;
     setLoading(true);
     const [convRes, histRes] = await Promise.all([
-      fetchConversations(user.id),
-      fetchCallHistory(user.id),
+      fetchConversations(userId),
+      fetchCallHistory(userId),
     ]);
     if (convRes.code === 'schema_pending' || histRes.code === 'schema_pending') {
       setSchemaPending(true);
@@ -175,14 +176,14 @@ export function MessagesPage() {
       if (histRes.ok && histRes.data) setCallHistory(histRes.data);
     }
     setLoading(false);
-  }, [user, configured]);
+  }, [userId, configured]);
 
   useEffect(() => {
-    if (!user || !configured) return;
+    if (!userId || !configured) return;
     void loadSidebar();
 
     removeRealtimeChannel(userConvsChanRef.current);
-    userConvsChanRef.current = subscribeToUserConversations(user.id, {
+    userConvsChanRef.current = subscribeToUserConversations(userId, {
       onConversationUpdate: (updated) => {
         setConversations((prev) => {
           const exists = prev.some((c) => c.id === updated.id);
@@ -209,7 +210,7 @@ export function MessagesPage() {
         });
       },
       onNewMessage: (msg) => {
-        if (msg.sender_id === user.id || msg.message_type === 'call_event') return;
+        if (msg.sender_id === userId || msg.message_type === 'call_event') return;
         setConversations((prev) => {
           const idx = prev.findIndex((c) => c.id === msg.conversation_id);
           if (idx === -1) return prev;
@@ -230,11 +231,11 @@ export function MessagesPage() {
       removeRealtimeChannel(userConvsChanRef.current);
       userConvsChanRef.current = null;
     };
-  }, [user, configured, loadSidebar]);
+  }, [userId, configured, loadSidebar]);
 
   // Load selected conversation messages + subscribe to Realtime channel
   useEffect(() => {
-    if (!user || !configured || !selectedConvId) {
+    if (!userId || !configured || !selectedConvId) {
       setMessages([]);
       setPeerTyping(false);
       return;
@@ -254,19 +255,19 @@ export function MessagesPage() {
         setConversations((prev) =>
           prev.map((c) => (c.id === selectedConvId ? { ...c, unread_count: 0 } : c))
         );
-        void markConversationRead(selectedConvId, user.id);
+        void markConversationRead(selectedConvId, userId);
       }
       setMessagesLoading(false);
     });
 
     removeRealtimeChannel(channelRef.current);
-    channelRef.current = subscribeToConversation(selectedConvId, user.id, {
+    channelRef.current = subscribeToConversation(selectedConvId, userId, {
       onMessage: (msg) => {
         setMessages((prev) => mergeMessagesIdempotently(prev, [msg]));
-        if (msg.sender_id === user.id) {
+        if (msg.sender_id === userId) {
           forceScrollRef.current = true;
         } else {
-          void markConversationRead(selectedConvId, user.id);
+          void markConversationRead(selectedConvId, userId);
           if (!isNearBottomRef.current) {
             setUnreadBelowCount((c) => c + 1);
           }
@@ -288,7 +289,7 @@ export function MessagesPage() {
       removeRealtimeChannel(channelRef.current);
       channelRef.current = null;
     };
-  }, [user, configured, selectedConvId]);
+  }, [userId, configured, selectedConvId]);
 
   useEffect(() => {
     const prevCount = prevMsgCountRef.current;

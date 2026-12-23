@@ -142,6 +142,30 @@ test('mergeNotificationsIdempotently deduplicates by id and dedupe_key and sorts
   assert.equal(merged[1].read_at, '2026-12-23T08:05:00Z');
 });
 
+test('mergeNotificationsIdempotently preserves hydrated sender_name and avatar on bare UPDATE payloads', () => {
+  const existing = [
+    makeNotice({
+      id: 'n-hydrated',
+      sender_name: 'Asha Thapa',
+      sender_avatar_url: 'https://example.com/asha.png',
+      read_at: null,
+    }),
+  ];
+  const bareUpdate = [
+    makeNotice({
+      id: 'n-hydrated',
+      sender_name: undefined,
+      sender_avatar_url: null,
+      read_at: '2026-12-23T08:10:00Z',
+    }),
+  ];
+  const merged = mergeNotificationsIdempotently(existing, bareUpdate);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].sender_name, 'Asha Thapa');
+  assert.equal(merged[0].sender_avatar_url, 'https://example.com/asha.png');
+  assert.equal(merged[0].read_at, '2026-12-23T08:10:00Z');
+});
+
 test('countUnreadNotifications and filterNotificationsByTab compute accurately', () => {
   const list = [
     makeNotice({ id: '1', read_at: null }),

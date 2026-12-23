@@ -214,7 +214,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Dedicated effect to load profile & roles outside the Supabase auth callback lock
+  // and keep the Supabase Realtime socket authenticated with the latest JWT.
   const sessionUserId = session?.user?.id ?? null;
+  const sessionAccessToken = session?.access_token ?? null;
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    if (sessionAccessToken) {
+      supabase.realtime.setAuth(sessionAccessToken);
+    }
+  }, [sessionAccessToken]);
+
   useEffect(() => {
     if (!isSupabaseConfigured || !sessionInitialized || !sessionUserId) return;
     if (resolvedUserIdRef.current === sessionUserId) return;

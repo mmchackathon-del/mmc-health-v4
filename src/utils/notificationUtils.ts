@@ -117,7 +117,18 @@ export function mergeNotificationsIdempotently(
       idByDedupeKey.set(item.dedupe_key, item.id);
     }
     const prev = byId.get(item.id);
-    byId.set(item.id, prev ? { ...prev, ...item } : item);
+    if (prev) {
+      const merged: UserNotificationRecord = { ...prev, ...item };
+      if (!item.sender_name && prev.sender_name) {
+        merged.sender_name = prev.sender_name;
+      }
+      if (!item.sender_avatar_url && prev.sender_avatar_url) {
+        merged.sender_avatar_url = prev.sender_avatar_url;
+      }
+      byId.set(item.id, merged);
+    } else {
+      byId.set(item.id, item);
+    }
   };
 
   for (const item of existing) upsert(item);

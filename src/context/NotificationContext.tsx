@@ -31,7 +31,7 @@ import {
 
 const PAGE_SIZE = 25;
 const POPUP_TTL_MS = 6000;
-const RETRY_DELAYS_MS = [2000, 5000, 10000];
+const RETRY_DELAYS_MS = [2000, 5000, 10000, 20000];
 
 interface NotificationContextValue {
   notifications: UserNotificationRecord[];
@@ -52,7 +52,7 @@ interface NotificationContextValue {
 const NotificationContext = createContext<NotificationContextValue | null>(null);
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
-  const { user, configured } = useAuth();
+  const { user, session, configured } = useAuth();
   const { currentPath, currentSearch, navigate } = useApp();
   const { activeSession, incomingSession } = useCall();
 
@@ -70,12 +70,14 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const retryTimerRef = useRef<number | null>(null);
   const retryAttemptRef = useRef<number>(0);
   const seenPopupIdsRef = useRef<Set<string>>(new Set());
+  const knownIdsRef = useRef<Set<string>>(new Set());
   const popupTimersRef = useRef<Map<string, number>>(new Map());
   const notificationsRef = useRef<UserNotificationRecord[]>([]);
   const currentPathRef = useRef<string>(currentPath);
   const currentSearchRef = useRef<string>(currentSearch);
   const hasCallOverlayRef = useRef<boolean>(false);
   const userIdRef = useRef<string | null>(userId);
+  const accessTokenRef = useRef<string | null>(session?.access_token ?? null);
 
   useEffect(() => {
     notificationsRef.current = notifications;
@@ -93,6 +95,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     userIdRef.current = userId;
   }, [userId]);
+
+  useEffect(() => {
+    accessTokenRef.current = session?.access_token ?? null;
+  }, [session?.access_token]);
 
   const clearPopupTimers = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -162,7 +168,12 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
     if (listRes.ok && listRes.data) {
       const items = listRes.data;
-      setNotifications((prev) => mergeNotificationsIdempotently(prev, items));
+      for (const item of items) {
+        knownIdsRef.current.add(item.id);
+      }
+      const merged = mergeNotificationsIdempotently(notificationsRef.current, items);
+      notificationsRef.current = merged;
+      setNotifications(merged);
       setHasMore(items.length === PAGE_SIZE);
       setError(null);
       setSchemaPending(false);
@@ -195,7 +206,12 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     setLoading(false);
     if (res.ok && res.data) {
       const items = res.data;
-      setNotifications((prev) => mergeNotificationsIdempotently(prev, items));
+      for (const item of items) {
+        knownIdsRef.current.add(item.id);
+      }
+      const merged = mergeNotificationsIdempotently(notificationsRef.current, items);
+      notificationsRef.current = merged;
+      setNotifications(merged);
       setHasMore(items.length === PAGE_SIZE);
     }
   }, [configured, loading]);
@@ -207,9 +223,11 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       const wasUnread = Boolean(target && !target.read_at);
       const nowIso = new Date().toISOString();
 
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id && !n.read_at ? { ...n, read_at: nowIso } : n))
+      const next = notificationsRef.current.map((n) =>
+        n.id === id && !n.read_at ? { ...n, read_at: nowIso } : n
       );
+      notificationsRef.current = next;
+      setNotifications(next);
       if (wasUnread) {
         setServerUnreadCount((c) => Math.max(0, c - 1));
       }
@@ -223,7 +241,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     const activeUid = userIdRef.current;
     if (!activeUid) return;
     const nowIso = new Date().toISOString();
-    setNotifications((prev) => prev.map((n) => (n.read_at ? n : { ...n, read_at: nowIso })));
+    const next = notificationsRef.current.map((n) => (n.read_at ? n : { ...n, read_at: nowIso }));
+    notificationsRef.current = next;
+    setNotifications(next);
     setServerUnreadCount(0);
     setPopups([]);
     clearPopupTimers();
@@ -284,6 +304,8 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     if (!userId || !configured) {
       clearPopupTimers();
       seenPopupIdsRef.current.clear();
+      knownIdsRef.current.clear();
+      notificationsRef.current = [];
       setPopups([]);
       setNotifications([]);
       setServerUnreadCount(0);
@@ -294,57 +316,92 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     }
 
     seenPopupIdsRef.current.clear();
+    knownIdsRef.current.clear();
+    notificationsRef.current = [];
     void refreshRef.current();
 
     const attachChannel = () => {
       if (disposed || userIdRef.current !== userId) return;
       if (channelRef.current) {
-        removeNotificationChannel(channelRef.current);
+        const previous = channelRef.current;
         channelRef.current = null;
+        removeNotificationChannel(previous);
       }
 
-      channelRef.current = subscribeToUserNotifications(userId, {
-        onInsert: (incoming) => {
-          if (disposed || userIdRef.current !== userId) return;
-          const alreadyExists = notificationsRef.current.some((n) => n.id === incoming.id);
-          setNotifications((prev) => mergeNotificationsIdempotently(prev, [incoming]));
-          if (!alreadyExists && !incoming.read_at) {
-            setServerUnreadCount((c) => c + 1);
-          }
-          enqueuePopupRef.current(incoming);
-        },
-        onUpdate: (updated) => {
-          if (disposed || userIdRef.current !== userId) return;
-          const prevItem = notificationsRef.current.find((n) => n.id === updated.id);
-          setNotifications((prev) => mergeNotificationsIdempotently(prev, [updated]));
-          if (prevItem && !prevItem.read_at && updated.read_at) {
-            setServerUnreadCount((c) => Math.max(0, c - 1));
-          } else if (prevItem && prevItem.read_at && !updated.read_at) {
-            setServerUnreadCount((c) => c + 1);
-          }
-          if (updated.read_at) {
-            dismissPopupRef.current(updated.id);
-          }
-        },
-        onStatusChange: (status) => {
-          if (disposed || userIdRef.current !== userId) return;
-          if (status === 'SUBSCRIBED') {
-            retryAttemptRef.current = 0;
-            clearRetryTimer();
-            void refreshRef.current();
-          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            const attempt = retryAttemptRef.current;
-            if (attempt < RETRY_DELAYS_MS.length && typeof window !== 'undefined') {
-              const delay = RETRY_DELAYS_MS[attempt] ?? 10000;
-              retryAttemptRef.current = attempt + 1;
-              clearRetryTimer();
-              retryTimerRef.current = window.setTimeout(() => {
-                if (!disposed) attachChannel();
-              }, delay);
+      let activeChannel: RealtimeChannel | null = null;
+      activeChannel = subscribeToUserNotifications(
+        userId,
+        {
+          onInsert: (incoming) => {
+            if (disposed || userIdRef.current !== userId) return;
+            const alreadyExists =
+              knownIdsRef.current.has(incoming.id) ||
+              notificationsRef.current.some((n) => n.id === incoming.id);
+            knownIdsRef.current.add(incoming.id);
+            const merged = mergeNotificationsIdempotently(notificationsRef.current, [incoming]);
+            notificationsRef.current = merged;
+            setNotifications(merged);
+            if (!alreadyExists && !incoming.read_at) {
+              setServerUnreadCount((c) => c + 1);
             }
-          }
+            enqueuePopupRef.current(incoming);
+          },
+          onUpdate: (updated) => {
+            if (disposed || userIdRef.current !== userId) return;
+            const prevItem = notificationsRef.current.find((n) => n.id === updated.id);
+            knownIdsRef.current.add(updated.id);
+            const merged = mergeNotificationsIdempotently(notificationsRef.current, [updated]);
+            notificationsRef.current = merged;
+            setNotifications(merged);
+            if (prevItem && !prevItem.read_at && updated.read_at) {
+              setServerUnreadCount((c) => Math.max(0, c - 1));
+            } else if (prevItem && prevItem.read_at && !updated.read_at) {
+              setServerUnreadCount((c) => c + 1);
+            }
+            if (updated.read_at) {
+              dismissPopupRef.current(updated.id);
+            } else {
+              // Reflect asynchronously hydrated sender_name inside an already visible popup
+              setPopups((prev) =>
+                prev.map((p) => {
+                  if (p.id !== updated.id) return p;
+                  const next = { ...p, ...updated };
+                  if (!updated.sender_name && p.sender_name) next.sender_name = p.sender_name;
+                  if (!updated.sender_avatar_url && p.sender_avatar_url) {
+                    next.sender_avatar_url = p.sender_avatar_url;
+                  }
+                  return next;
+                })
+              );
+            }
+          },
+          onStatusChange: (status) => {
+            if (disposed || userIdRef.current !== userId) return;
+            if (activeChannel && channelRef.current !== activeChannel) return;
+            if (status === 'SUBSCRIBED') {
+              retryAttemptRef.current = 0;
+              clearRetryTimer();
+              void refreshRef.current();
+            } else if (
+              status === 'CHANNEL_ERROR' ||
+              status === 'TIMED_OUT' ||
+              status === 'CLOSED'
+            ) {
+              const attempt = retryAttemptRef.current;
+              if (attempt < RETRY_DELAYS_MS.length && typeof window !== 'undefined') {
+                const delay = RETRY_DELAYS_MS[attempt] ?? 20000;
+                retryAttemptRef.current = attempt + 1;
+                clearRetryTimer();
+                retryTimerRef.current = window.setTimeout(() => {
+                  if (!disposed && userIdRef.current === userId) attachChannel();
+                }, delay);
+              }
+            }
+          },
         },
-      });
+        accessTokenRef.current
+      );
+      channelRef.current = activeChannel;
     };
 
     attachChannel();
