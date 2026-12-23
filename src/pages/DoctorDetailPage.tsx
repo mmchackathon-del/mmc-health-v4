@@ -177,8 +177,8 @@ export function DoctorDetailPage({ slug }: { slug: string }) {
       </AppLink>
 
       {/* Doctor Header */}
-      <header className="mt-6 flex flex-col gap-5 border-b border-border pb-8 sm:flex-row sm:items-start">
-        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border-strong bg-teal-soft text-2xl font-bold text-teal">
+      <header className="mt-6 flex flex-col gap-5 rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)] sm:flex-row sm:items-start">
+        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border-strong bg-brand-soft text-2xl font-bold text-brand">
           {photoUrl ? (
             <img
               src={photoUrl}
@@ -193,17 +193,17 @@ export function DoctorDetailPage({ slug }: { slug: string }) {
 
         <div className="flex-1">
           {isVerified ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-success">
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{p4.profile.verifiedBadge}</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-warning">
-              <AlertCircle className="h-4 w-4" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">
+              <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{doctor.verification_status}</span>
             </span>
           )}
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-ink">
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">
             {doctor.full_name}
           </h1>
           <p className="mt-1 text-base font-medium text-brand">
@@ -221,7 +221,7 @@ export function DoctorDetailPage({ slug }: { slug: string }) {
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Profile Details */}
         <div className="space-y-6 lg:col-span-5">
-          <section className="rounded-xl border border-border bg-surface p-6">
+          <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
             <h2 className="text-base font-semibold text-ink">{p4.profile.bioHeading}</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
               {doctor.bio ?? p4.profile.unavailable}
@@ -258,7 +258,7 @@ export function DoctorDetailPage({ slug }: { slug: string }) {
           </section>
 
           {doctor.booking_instructions ? (
-            <section className="rounded-xl border border-border bg-surface p-6">
+            <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
               <h2 className="text-base font-semibold text-ink">{p4.profile.instructionsHeading}</h2>
               <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{doctor.booking_instructions}</p>
             </section>
@@ -266,7 +266,7 @@ export function DoctorDetailPage({ slug }: { slug: string }) {
         </div>
 
         {/* Availability & Booking Workspace */}
-        <section className="rounded-xl border border-border bg-surface p-6 lg:col-span-7">
+        <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)] lg:col-span-7">
           <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink">
             <Calendar className="h-5 w-5 text-brand" aria-hidden="true" />
             <span>{p4.profile.bookingHeading}</span>

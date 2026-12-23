@@ -8,7 +8,6 @@ function readViteEnv(key: string): string {
 export interface MapProviderConfig {
   provider: MapTileProviderKind;
   openFreeMapLightStyleUrl: string;
-  openFreeMapDarkStyleUrl: string;
   rasterTileUrl: string;
   fallbackRasterTileUrl: string;
   rasterAttribution: string;
@@ -18,7 +17,6 @@ export interface MapProviderConfig {
 }
 
 export const DEFAULT_OPENFREEMAP_LIGHT_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
-export const DEFAULT_OPENFREEMAP_DARK_STYLE = 'https://tiles.openfreemap.org/styles/dark';
 export const DEFAULT_OSM_RASTER_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const DEFAULT_OVERPASS_API_URL = 'https://overpass-api.de/api/interpreter';
 export const DEFAULT_NEARBY_API_PATH = '/api/hospitals/nearby';
@@ -36,8 +34,6 @@ export function getMapConfig(): MapProviderConfig {
 
   const openFreeMapLightStyleUrl =
     readViteEnv('VITE_MAP_STYLE_URL') || DEFAULT_OPENFREEMAP_LIGHT_STYLE;
-  const openFreeMapDarkStyleUrl =
-    readViteEnv('VITE_MAP_STYLE_DARK_URL') || DEFAULT_OPENFREEMAP_DARK_STYLE;
 
   const overpassApiUrl = readViteEnv('VITE_OVERPASS_API_URL') || DEFAULT_OVERPASS_API_URL;
   const fallbackRasterTileUrl = rasterTileUrl || DEFAULT_OSM_RASTER_TILE_URL;
@@ -45,7 +41,6 @@ export function getMapConfig(): MapProviderConfig {
   return {
     provider,
     openFreeMapLightStyleUrl,
-    openFreeMapDarkStyleUrl,
     rasterTileUrl,
     fallbackRasterTileUrl,
     rasterAttribution:

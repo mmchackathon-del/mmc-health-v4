@@ -34,6 +34,7 @@ import {
   type DoctorApplicationFormErrors,
 } from '../utils/doctorApplicationUtils';
 import { ProtectedRoute } from '../components/shared/ProtectedRoute';
+import { PageHeader } from '../components/shared/PageHeader';
 import { AppLink, Button } from '../components/ui/Button';
 import { ErrorState, LoadingState } from '../components/ui/Feedback';
 
@@ -257,21 +258,21 @@ export function ApplyDoctorPage() {
 
   return (
     <ProtectedRoute requiredRole="patient">
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
-        <header className="border-b border-border pb-6">
-          <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
-            <Stethoscope className="h-4 w-4" aria-hidden="true" />
-            <span>{ne ? 'डाक्टर प्रमाणीकरण' : 'Doctor Verification'}</span>
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">
-            {ne ? 'डाक्टर बन्न आवेदन दिनुहोस्' : 'Apply to Become a Doctor'}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
-            {ne
+      <div className="bg-canvas pb-14">
+        <PageHeader
+          variant="crimson"
+          maxWidth="max-w-4xl"
+          icon={<Stethoscope className="h-5 w-5" aria-hidden="true" />}
+          kicker={ne ? 'डाक्टर प्रमाणीकरण' : 'Doctor Verification'}
+          title={ne ? 'डाक्टर बन्न आवेदन दिनुहोस्' : 'Apply to Become a Doctor'}
+          description={
+            ne
               ? 'आफ्नो व्यावसायिक विवरण र प्रमाणपत्र पेश गर्नुहोस्। प्रशासकले प्रमाणित नगरेसम्म तपाईंको खाता बिरामी (Patient) नै रहनेछ।'
-              : 'Submit your professional details and supporting credentials for review. Your account remains a Patient until an authorized administrator approves your application.'}
-          </p>
-        </header>
+              : 'Submit your professional details and supporting credentials for review. Your account remains a Patient until an authorized administrator approves your application.'
+          }
+        />
+
+        <div className="mx-auto max-w-4xl px-4 pt-6 sm:px-6 lg:px-8">
 
         {isAlreadyDoctor ? (
           <div className="mt-6 rounded-xl border border-success/35 bg-success-soft p-6">
@@ -793,6 +794,7 @@ export function ApplyDoctorPage() {
             ) : null}
           </div>
         )}
+        </div>
       </div>
     </ProtectedRoute>
   );

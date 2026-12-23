@@ -1,7 +1,7 @@
 /**
- * Lightweight, theme-reactive vector healthcare visuals.
- * All fills and strokes consume semantic CSS custom properties so colors shift cleanly
- * across all four SwasthyaSetu palettes and Light/Dark modes.
+ * Lightweight vector healthcare visuals.
+ * Fills and strokes consume semantic CSS custom properties aligned with SwasthyaSetu's
+ * permanent Red & White healthcare theme.
  */
 
 export function HealthcareNetworkGraphic({ className = '' }: { className?: string }) {

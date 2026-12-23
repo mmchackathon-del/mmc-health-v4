@@ -1,28 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import {
-  ArrowDown,
-  ArrowLeft,
-  Check,
-  CheckCheck,
-  ExternalLink,
-  FileText,
-  Info,
-  Lock,
-  MessageSquare,
-  Mic,
-  Paperclip,
-  Phone,
-  PhoneCall,
-  PhoneIncoming,
-  PhoneMissed,
-  PhoneOutgoing,
-  Search,
-  Send,
-  ShieldAlert,
-  Video,
-  X,
-} from 'lucide-react';
+import { Lock, PhoneCall, ShieldAlert } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useCall } from '../context/CallContext';
@@ -44,15 +22,11 @@ import type {
   ChatMessageRecord,
   ConversationRecord,
 } from '../types/database';
-import {
-  filterConversations,
-  formatCallDuration,
-  formatVoiceDuration,
-  mergeMessagesIdempotently,
-} from '../utils/chatUtils';
-import { AppLink, Button } from '../components/ui/Button';
-import { EmptyState, LoadingState } from '../components/ui/Feedback';
-import { VoiceRecorder } from '../components/chat/VoiceRecorder';
+import { filterConversations, mergeMessagesIdempotently } from '../utils/chatUtils';
+import { AppLink } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/Feedback';
+import { ConversationSidebar } from '../components/chat/ConversationSidebar';
+import { MessageThreadPane } from '../components/chat/MessageThreadPane';
 
 export function MessagesPage() {
   const { p7, currentSearch, navigate, pushToast } = useApp();
@@ -401,14 +375,14 @@ export function MessagesPage() {
     return (
       <div className="h-full overflow-y-auto">
         <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-          <header className="mb-6">
-            <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+          <header className="mb-6 rounded-2xl border border-brand-strong/20 bg-gradient-to-br from-brand-strong via-brand to-emergency p-6 text-on-brand shadow-[var(--cc-shadow-sm)]">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-on-brand sm:text-4xl">
               {p7.pageTitle}
             </h1>
-            <p className="mt-2 max-w-2xl text-base text-ink-secondary">{p7.pageSubtitle}</p>
+            <p className="mt-2 max-w-2xl text-base text-on-brand/90">{p7.pageSubtitle}</p>
           </header>
 
-          <section className="mb-6 flex flex-col gap-3 rounded-xl border border-emergency/30 bg-emergency-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+          <section className="mb-6 flex flex-col gap-3 rounded-2xl border border-emergency/30 bg-emergency-soft p-4 shadow-[var(--cc-shadow-sm)] sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-2.5">
               <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-emergency" aria-hidden="true" />
               <div>
@@ -469,524 +443,66 @@ export function MessagesPage() {
       )}
 
       {/* Main Split-Pane Workspace (viewport-locked, independently scrollable panes) */}
-      <div className="grid min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-[340px_1fr]">
-        {/* Left Sidebar: Conversations / Call History */}
-        <aside
-          className={`min-h-0 min-w-0 flex-col overflow-hidden border-b border-border lg:border-b-0 lg:border-r ${
-            selectedConvId ? 'hidden lg:flex' : 'flex'
-          }`}
-        >
-          <div className="shrink-0 border-b border-border p-4">
-            <h1 className="font-display text-xl font-bold text-ink">{p7.navLabel}</h1>
-            <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-lg bg-surface-subtle p-1">
-              <button
-                type="button"
-                onClick={() => setSidebarTab('chats')}
-                className={`min-h-9 rounded-md text-xs font-semibold cursor-pointer ${
-                  sidebarTab === 'chats'
-                    ? 'bg-surface text-ink shadow-sm'
-                    : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                {p7.tabs.chats}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSidebarTab('history')}
-                className={`min-h-9 rounded-md text-xs font-semibold cursor-pointer ${
-                  sidebarTab === 'history'
-                    ? 'bg-surface text-ink shadow-sm'
-                    : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                {p7.tabs.history}
-              </button>
-            </div>
+      <div className="grid min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--cc-shadow-sm)] lg:grid-cols-[340px_1fr]">
+        <ConversationSidebar
+          sidebarTab={sidebarTab}
+          selectedConvId={selectedConvId}
+          searchQuery={searchQuery}
+          loading={loading}
+          filteredConvs={filteredConvs}
+          callHistory={callHistory}
+          onlineUserIds={onlineUserIds}
+          currentUserId={user.id}
+          onTabChange={setSidebarTab}
+          onSearchQueryChange={setSearchQuery}
+          onSelectConversation={selectConversation}
+          onNavigateAppointment={(appointmentId) => navigate(`/appointments/${appointmentId}`)}
+        />
 
-            {sidebarTab === 'chats' && (
-              <label className="relative mt-3 block">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={p7.sidebar.searchPlaceholder}
-                  className="w-full rounded-lg border border-border bg-canvas py-2 pl-9 pr-3 text-sm text-ink focus:border-brand focus:outline-none"
-                />
-              </label>
-            )}
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
-            {loading ? (
-              <div className="p-4">
-                <LoadingState label="Loading..." />
-              </div>
-            ) : sidebarTab === 'chats' ? (
-              filteredConvs.length === 0 ? (
-                <div className="p-4 text-center">
-                  <MessageSquare className="mx-auto h-8 w-8 text-ink-muted" aria-hidden="true" />
-                  <p className="mt-2 text-sm font-semibold text-ink">{p7.sidebar.emptyChats}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                    {p7.sidebar.emptyChatsBody}
-                  </p>
-                  <div className="mt-4 flex flex-col gap-2">
-                    <AppLink to="/doctors" variant="primary" size="sm">
-                      {p7.sidebar.findDoctorsCta}
-                    </AppLink>
-                    <AppLink to="/appointments" variant="outline" size="sm">
-                      {p7.sidebar.myAppointmentsCta}
-                    </AppLink>
-                  </div>
-                </div>
-              ) : (
-                <ul className="space-y-1">
-                  {filteredConvs.map((conv) => {
-                    const active = conv.id === selectedConvId;
-                    const peerOnline = Boolean(
-                      conv.peer_user_id && onlineUserIds.includes(conv.peer_user_id)
-                    );
-                    return (
-                      <li key={conv.id}>
-                        <button
-                          type="button"
-                          onClick={() => selectConversation(conv.id)}
-                          className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left cursor-pointer cc-transition ${
-                            active ? 'bg-brand-soft' : 'hover:bg-surface-subtle'
-                          }`}
-                        >
-                          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-soft text-sm font-bold text-teal">
-                            {conv.peer_avatar_url && conv.peer_avatar_url.startsWith('https://') ? (
-                              <img
-                                src={conv.peer_avatar_url}
-                                alt={conv.peer_name ?? 'Participant'}
-                                className="h-11 w-11 rounded-full object-cover"
-                              />
-                            ) : (
-                              (conv.peer_name ?? 'C').slice(0, 1).toUpperCase()
-                            )}
-                            <span
-                              aria-hidden="true"
-                              className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-surface ${
-                                peerOnline ? 'bg-emerald-500' : 'bg-slate-400'
-                              }`}
-                            />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="truncate text-sm font-semibold text-ink">
-                                {conv.peer_name}
-                              </span>
-                              {(conv.unread_count ?? 0) > 0 && (
-                                <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-on-brand tabular-nums">
-                                  {(conv.unread_count ?? 0) > 99 ? '99+' : conv.unread_count}
-                                </span>
-                              )}
-                            </div>
-                            <p className="truncate text-xs text-ink-muted">
-                              {conv.last_message_preview ??
-                                (conv.appointment_id ? p7.chat.appointmentLinked : p7.chat.directChat)}
-                            </p>
-                          </div>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )
-            ) : callHistory.length === 0 ? (
-              <p className="p-4 text-center text-sm text-ink-muted">{p7.history.empty}</p>
-            ) : (
-              <ul className="space-y-2 p-2">
-                {callHistory.map((item) => {
-                  const isMissed = item.status === 'missed' || item.status === 'declined';
-                  const isOutgoing = item.initiated_by === user.id;
-                  return (
-                    <li
-                      key={item.id}
-                      className="rounded-xl border border-border bg-surface-subtle p-3 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-ink">
-                          {isMissed ? (
-                            <PhoneMissed className="h-3.5 w-3.5 shrink-0 text-emergency" aria-hidden="true" />
-                          ) : isOutgoing ? (
-                            <PhoneOutgoing className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
-                          ) : (
-                            <PhoneIncoming className="h-3.5 w-3.5 shrink-0 text-teal" aria-hidden="true" />
-                          )}
-                          <span className="truncate">
-                            {item.peer_name ??
-                              (item.call_type === 'video'
-                                ? p7.history.videoLabel
-                                : p7.history.audioLabel)}
-                          </span>
-                        </span>
-                        <span className="shrink-0 capitalize text-ink-muted">{item.status}</span>
-                      </div>
-                      <p className="mt-1 text-ink-muted">
-                        {item.call_type === 'video' ? p7.history.videoLabel : p7.history.audioLabel} ·{' '}
-                        {p7.history.durationLabel}: {formatCallDuration(item.duration_seconds)}
-                      </p>
-                      <p className="mt-0.5 text-ink-muted">
-                        {new Date(item.started_at).toLocaleString()}
-                      </p>
-                      {item.appointment_id && (
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/appointments/${item.appointment_id}`)}
-                          className="mt-1 font-medium text-brand hover:underline cursor-pointer"
-                        >
-                          {p7.history.appointmentBadge}
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        </aside>
-
-        {/* Right Active Conversation Panel */}
-        <section
-          className={`min-h-0 min-w-0 flex-col overflow-hidden ${selectedConvId ? 'flex' : 'hidden lg:flex'}`}
-        >
-          {!selectedConv ? (
-            <div className="flex min-h-0 flex-1 items-center justify-center p-8 text-center">
-              <div className="max-w-sm">
-                <MessageSquare className="mx-auto h-10 w-10 text-brand" aria-hidden="true" />
-                <h2 className="mt-3 text-lg font-semibold text-ink">
-                  {p7.chat.selectConversation}
-                </h2>
-                <p className="mt-1 text-sm text-ink-muted">{p7.chat.selectConversationBody}</p>
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* Chat Header with Clear Audio & Video Call Buttons */}
-              <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-3 sm:px-5">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => selectConversation(null)}
-                    aria-label={p7.chat.backToList}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-ink hover:bg-surface-subtle lg:hidden cursor-pointer"
-                  >
-                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-soft text-xs font-bold text-teal">
-                    {selectedConv.peer_avatar_url && selectedConv.peer_avatar_url.startsWith('https://') ? (
-                      <img
-                        src={selectedConv.peer_avatar_url}
-                        alt={selectedConv.peer_name ?? 'Participant'}
-                        className="h-9 w-9 rounded-full object-cover"
-                      />
-                    ) : (
-                      (selectedConv.peer_name ?? 'C').slice(0, 1).toUpperCase()
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="truncate text-base font-semibold text-ink">
-                      {selectedConv.peer_name}
-                    </h2>
-                    <p className="text-xs text-ink-muted">
-                      {peerTyping
-                        ? p7.sidebar.typing
-                        : isPeerOnline
-                          ? p7.sidebar.online
-                          : p7.sidebar.offline}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 sm:gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={callBusy || schemaPending}
-                    onClick={() =>
-                      void startCall({
-                        conversationId: selectedConv.id,
-                        callType: 'audio',
-                        peerLabel: selectedConv.peer_name ?? 'Consultation',
-                        peerAvatarUrl: selectedConv.peer_avatar_url,
-                        peerRole: selectedConv.peer_role,
-                        appointmentId: selectedConv.appointment_id,
-                      })
-                    }
-                  >
-                    <Phone className="h-4 w-4 text-teal" aria-hidden="true" />
-                    <span className="hidden sm:inline">{p7.chat.audioCall}</span>
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    disabled={callBusy || schemaPending}
-                    onClick={() =>
-                      void startCall({
-                        conversationId: selectedConv.id,
-                        callType: 'video',
-                        peerLabel: selectedConv.peer_name ?? 'Consultation',
-                        peerAvatarUrl: selectedConv.peer_avatar_url,
-                        peerRole: selectedConv.peer_role,
-                        appointmentId: selectedConv.appointment_id,
-                      })
-                    }
-                  >
-                    <Video className="h-4 w-4" aria-hidden="true" />
-                    <span className="hidden sm:inline">{p7.chat.videoCall}</span>
-                  </Button>
-                  <button
-                    type="button"
-                    onClick={() => setShowInfo((prev) => !prev)}
-                    aria-label={p7.chat.info}
-                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-border text-ink-secondary hover:bg-surface-subtle cursor-pointer"
-                  >
-                    <Info className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </header>
-
-              {/* Conversation Info Drawer */}
-              {showInfo && (
-                <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-subtle px-4 py-3 text-xs">
-                  <div>
-                    <p className="font-semibold text-ink">{p7.chat.infoHeading}</p>
-                    <p className="mt-0.5 text-ink-muted">{p7.chat.encryptionNote}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {selectedConv.appointment_id && (
-                      <AppLink
-                        to={`/appointments/${selectedConv.appointment_id}`}
-                        variant="outline"
-                        size="sm"
-                      >
-                        {p7.chat.viewAppointment}
-                      </AppLink>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setShowInfo(false)}
-                      className="rounded p-1 text-ink-muted hover:text-ink cursor-pointer"
-                      aria-label="Close info"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Messages List (independently scrollable with new-message indicator) */}
-              <div className="relative min-h-0 flex-1 overflow-hidden">
-                <div
-                  ref={messagesScrollRef}
-                  onScroll={handleMessagesScroll}
-                  className="h-full space-y-3 overflow-y-auto overscroll-contain bg-canvas/50 p-4 sm:p-5"
-                >
-                {messagesLoading ? (
-                  <LoadingState label="Loading messages..." />
-                ) : messages.length === 0 ? (
-                  <p className="py-12 text-center text-sm text-ink-muted">{p7.chat.noMessages}</p>
-                ) : (
-                  messages.map((msg) => {
-                    const isMine = msg.sender_id === user.id;
-                    if (msg.message_type === 'call_event') {
-                      return (
-                        <div key={msg.id} className="flex justify-center">
-                          <span className="rounded-full border border-border bg-surface px-3 py-1 text-xs text-ink-muted">
-                            {msg.body ?? 'Call update'} ·{' '}
-                            {new Date(msg.created_at).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                        </div>
-                      );
-                    }
-
-                    const signedUrl = mediaLinks[msg.id];
-                    return (
-                      <div
-                        key={msg.id}
-                        className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}
-                      >
-                        <div
-                          className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm sm:max-w-[70%] ${
-                            isMine
-                              ? 'bg-brand text-on-brand'
-                              : 'border border-border bg-surface text-ink'
-                          }`}
-                        >
-                          {msg.message_type === 'text' && (
-                            <p className="whitespace-pre-wrap break-words">{msg.body}</p>
-                          )}
-
-                          {msg.message_type === 'voice' && (
-                            <div className="space-y-1.5">
-                              <div className="flex items-center gap-2 text-xs font-medium">
-                                <Mic className="h-4 w-4" aria-hidden="true" />
-                                <span>
-                                  {p7.chat.recordVoice} ·{' '}
-                                  {formatVoiceDuration(msg.voice_duration_seconds)}
-                                </span>
-                              </div>
-                              {signedUrl ? (
-                                <audio controls src={signedUrl} className="h-9 max-w-[240px]" />
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleLoadMediaUrl(msg)}
-                                  className="text-xs font-semibold underline cursor-pointer"
-                                >
-                                  {p7.chat.playVoice}
-                                </button>
-                              )}
-                            </div>
-                          )}
-
-                          {msg.message_type === 'document' && (
-                            <div className="space-y-1.5">
-                              <p className="flex items-center gap-1.5 font-medium">
-                                <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                <span className="truncate">{msg.attachment_name ?? 'Document'}</span>
-                              </p>
-                              {signedUrl ? (
-                                <a
-                                  href={signedUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-xs font-semibold underline"
-                                >
-                                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                                  {p7.chat.openAttachment}
-                                </a>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleLoadMediaUrl(msg)}
-                                  className="text-xs font-semibold underline cursor-pointer"
-                                >
-                                  {p7.chat.openAttachment}
-                                </button>
-                              )}
-                            </div>
-                          )}
-
-                          <div
-                            className={`mt-1 flex items-center justify-end gap-1 text-[11px] ${
-                              isMine ? 'text-white/80 dark:text-slate-900/80' : 'text-ink-muted'
-                            }`}
-                          >
-                            <span>
-                              {new Date(msg.created_at).toLocaleTimeString([], {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </span>
-                            {isMine &&
-                              (msg.delivery_status === 'read' ? (
-                                <CheckCheck className="h-3.5 w-3.5" aria-label={p7.chat.statusRead} />
-                              ) : msg.delivery_status === 'delivered' ? (
-                                <CheckCheck
-                                  className="h-3.5 w-3.5 opacity-60"
-                                  aria-label={p7.chat.statusDelivered}
-                                />
-                              ) : (
-                                <Check className="h-3.5 w-3.5 opacity-70" aria-label={p7.chat.statusSent} />
-                              ))}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-                  <div ref={messagesEndRef} />
-                </div>
-
-                {unreadBelowCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => scrollToBottom('smooth')}
-                    aria-label={p7.chat.scrollToBottom}
-                    className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-brand/30 bg-brand px-3.5 py-2 text-xs font-semibold text-on-brand shadow-lg hover:bg-brand-strong cursor-pointer cc-transition"
-                  >
-                    <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>
-                      {unreadBelowCount > 1
-                        ? `${unreadBelowCount} ${p7.chat.newMessages}`
-                        : p7.chat.newMessages}
-                    </span>
-                  </button>
-                )}
-              </div>
-
-              {/* Composer Area */}
-              <footer className="shrink-0 border-t border-border bg-surface p-3 sm:p-4">
-                {showVoiceRecorder ? (
-                  <VoiceRecorder
-                    uploading={uploading}
-                    onSend={handleSendVoice}
-                    onCancel={() => setShowVoiceRecorder(false)}
-                  />
-                ) : (
-                  <form onSubmit={(e) => void handleSendText(e)} className="flex items-end gap-2">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="application/pdf,image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={(e) => void handleFileSelected(e)}
-                    />
-                    <button
-                      type="button"
-                      disabled={uploading || schemaPending}
-                      onClick={() => fileInputRef.current?.click()}
-                      aria-label={p7.chat.attachFile}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink cursor-pointer"
-                    >
-                      <Paperclip className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={uploading || schemaPending}
-                      onClick={() => setShowVoiceRecorder(true)}
-                      aria-label={p7.chat.recordVoice}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink cursor-pointer"
-                    >
-                      <Mic className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                    <textarea
-                      rows={1}
-                      value={messageInput}
-                      onChange={(e) => handleInputChange(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault();
-                          void handleSendText(e);
-                        }
-                      }}
-                      placeholder={p7.chat.inputPlaceholder}
-                      className="max-h-28 min-h-11 flex-1 resize-none rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
-                    />
-                    <Button
-                      type="submit"
-                      disabled={sending || uploading || !messageInput.trim() || schemaPending}
-                      aria-label={p7.chat.send}
-                      className="h-11"
-                    >
-                      <Send className="h-4 w-4" aria-hidden="true" />
-                      <span className="hidden sm:inline">{p7.chat.send}</span>
-                    </Button>
-                  </form>
-                )}
-              </footer>
-            </>
-          )}
-        </section>
+        <MessageThreadPane
+          selectedConvId={selectedConvId}
+          selectedConv={selectedConv}
+          currentUserId={user.id}
+          isPeerOnline={isPeerOnline}
+          peerTyping={peerTyping}
+          callBusy={callBusy}
+          schemaPending={schemaPending}
+          showInfo={showInfo}
+          messagesLoading={messagesLoading}
+          messages={messages}
+          mediaLinks={mediaLinks}
+          unreadBelowCount={unreadBelowCount}
+          showVoiceRecorder={showVoiceRecorder}
+          uploading={uploading}
+          sending={sending}
+          messageInput={messageInput}
+          messagesScrollRef={messagesScrollRef}
+          messagesEndRef={messagesEndRef}
+          fileInputRef={fileInputRef}
+          onSelectConversation={selectConversation}
+          onStartCall={(callType) => {
+            if (!selectedConv) return;
+            void startCall({
+              conversationId: selectedConv.id,
+              callType,
+              peerLabel: selectedConv.peer_name ?? 'Consultation',
+              peerAvatarUrl: selectedConv.peer_avatar_url,
+              peerRole: selectedConv.peer_role,
+              appointmentId: selectedConv.appointment_id,
+            });
+          }}
+          onToggleInfo={() => setShowInfo((prev) => !prev)}
+          onCloseInfo={() => setShowInfo(false)}
+          onMessagesScroll={handleMessagesScroll}
+          onScrollToBottom={scrollToBottom}
+          onLoadMediaUrl={(msg) => void handleLoadMediaUrl(msg)}
+          onSendVoice={handleSendVoice}
+          onCancelVoiceRecorder={() => setShowVoiceRecorder(false)}
+          onOpenVoiceRecorder={() => setShowVoiceRecorder(true)}
+          onFileSelected={(e) => void handleFileSelected(e)}
+          onInputChange={handleInputChange}
+          onSendText={(e) => void handleSendText(e)}
+        />
       </div>
     </div>
   );

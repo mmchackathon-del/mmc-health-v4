@@ -1,18 +1,25 @@
 import { Globe, PhoneCall } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { handleHomeLogoClick } from '../../utils/scroll';
 import { SwasthyaSetuLogo } from '../brand/SwasthyaSetuLogo';
 import { AppLink } from '../ui/Button';
 
 export function Footer() {
-  const { language, setLanguage, t } = useApp();
+  const { currentPath, language, setLanguage, t } = useApp();
 
   return (
-    <footer className="border-t border-border bg-surface-subtle/60 safe-bottom">
+    <footer className="border-t border-border bg-surface safe-bottom">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-5">
           {/* Brand summary */}
           <div className="lg:col-span-2">
-            <AppLink to="/" className="inline-flex items-center hover:opacity-90">
+            <AppLink
+              to="/"
+              onClick={(event) => {
+                handleHomeLogoClick({ event, currentPath });
+              }}
+              className="inline-flex items-center hover:opacity-90"
+            >
               <SwasthyaSetuLogo
                 variant="horizontal"
                 language={language}
@@ -25,17 +32,17 @@ export function Footer() {
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 text-sm text-ink-muted">
-                <Globe className="h-4 w-4" aria-hidden="true" />
+                <Globe className="h-4 w-4 text-brand" aria-hidden="true" />
                 {t.common.languageLabel}:
               </span>
-              <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-subtle p-1">
+              <div className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-subtle p-1">
                 <button
                   type="button"
                   aria-pressed={language === 'en'}
                   onClick={() => setLanguage('en')}
-                  className={`min-h-8 rounded-md px-3 text-xs font-medium cursor-pointer cc-transition ${
+                  className={`min-h-8 rounded-full px-3 text-xs font-medium cursor-pointer cc-transition ${
                     language === 'en'
-                      ? 'bg-surface text-ink shadow-xs'
+                      ? 'bg-brand text-on-brand shadow-xs'
                       : 'text-ink-muted hover:text-ink'
                   }`}
                 >
@@ -45,9 +52,9 @@ export function Footer() {
                   type="button"
                   aria-pressed={language === 'ne'}
                   onClick={() => setLanguage('ne')}
-                  className={`min-h-8 rounded-md px-3 text-xs font-medium cursor-pointer cc-transition ${
+                  className={`min-h-8 rounded-full px-3 text-xs font-medium cursor-pointer cc-transition ${
                     language === 'ne'
-                      ? 'bg-surface text-ink shadow-xs'
+                      ? 'bg-brand text-on-brand shadow-xs'
                       : 'text-ink-muted hover:text-ink'
                   }`}
                 >

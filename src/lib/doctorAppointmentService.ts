@@ -13,7 +13,6 @@ import type {
   DoctorVerificationRecord,
   DoctorVerificationStatus,
   TimeSlotInterval,
-  UserNotificationRecord,
 } from '../types/database';
 import {
   extractBookedAppointmentFromRpc,
@@ -604,29 +603,4 @@ export async function uploadAppointmentDocument(params: {
     .single();
   if (error) return handleError(error, null);
   return { ok: true, data: data as AppointmentDocumentRecord };
-}
-
-export async function fetchMyNotifications(): Promise<ServiceResult<UserNotificationRecord[]>> {
-  if (!isSupabaseConfigured || !supabase) {
-    return { ok: false, code: 'not_configured', error: NOT_CONFIGURED_MSG, data: [] };
-  }
-  const { data, error } = await supabase
-    .from('user_notifications')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .limit(20);
-  if (error) return handleError(error, []);
-  return { ok: true, data: (data ?? []) as UserNotificationRecord[] };
-}
-
-export async function markNotificationRead(id: string): Promise<ServiceResult<null>> {
-  if (!isSupabaseConfigured || !supabase) {
-    return { ok: false, code: 'not_configured', error: NOT_CONFIGURED_MSG };
-  }
-  const { error } = await supabase
-    .from('user_notifications')
-    .update({ read_at: new Date().toISOString() })
-    .eq('id', id);
-  if (error) return handleError(error, null);
-  return { ok: true, data: null };
 }

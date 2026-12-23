@@ -1,33 +1,39 @@
-import { ArrowRight, RotateCcw } from 'lucide-react';
+import { ArrowRight, LifeBuoy, RotateCcw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AppLink, Button } from '../components/ui/Button';
+import { PageHeader } from '../components/shared/PageHeader';
 
 export function HelpPage() {
   const { t, p2, restartOnboarding } = useApp();
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-      <header className="max-w-2xl">
-        <p className="text-sm font-medium text-brand">{t.nav.help}</p>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-          {t.helpPage.heading}
-        </h1>
-        <p className="mt-3 text-base leading-relaxed text-ink-muted">{t.helpPage.description}</p>
-      </header>
+    <div>
+      <PageHeader
+        variant="crimson"
+        maxWidth="max-w-5xl"
+        icon={<LifeBuoy className="h-5 w-5" aria-hidden="true" />}
+        kicker={t.nav.help}
+        title={t.helpPage.heading}
+        description={t.helpPage.description}
+      />
 
-      <section aria-labelledby="getting-started-heading" className="mt-12 border-t border-border pt-10">
-        <h2
-          id="getting-started-heading"
-          className="font-display text-2xl font-bold tracking-tight text-ink"
-        >
-          {t.helpPage.gettingStartedHeading}
-        </h2>
-        <ol className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {t.helpPage.gettingStartedSteps.map((step) => (
-            <li key={step.number} className="rounded-xl border border-border bg-surface p-5">
-              <span className="font-display text-sm font-semibold text-brand tabular-nums">
-                {step.number}
-              </span>
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        <section aria-labelledby="getting-started-heading">
+          <h2
+            id="getting-started-heading"
+            className="font-display text-2xl font-bold tracking-tight text-ink"
+          >
+            {t.helpPage.gettingStartedHeading}
+          </h2>
+          <ol className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {t.helpPage.gettingStartedSteps.map((step) => (
+              <li
+                key={step.number}
+                className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]"
+              >
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand-soft font-display text-sm font-bold text-brand tabular-nums">
+                  {step.number}
+                </span>
               <h3 className="mt-2 text-base font-semibold text-ink">{step.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-ink-muted">{step.description}</p>
             </li>
@@ -53,7 +59,7 @@ export function HelpPage() {
       </section>
 
       <section className="mt-12 grid grid-cols-1 gap-6 border-t border-border pt-10 md:grid-cols-2">
-        <div className="rounded-xl border border-border bg-surface p-6">
+        <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
           <h2 className="text-lg font-semibold text-ink">{t.helpPage.supportHeading}</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             {t.helpPage.supportDescription}
@@ -69,7 +75,7 @@ export function HelpPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-surface p-6">
+        <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
           <h2 className="text-lg font-semibold text-ink">{t.helpPage.accessibilityHeading}</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             {t.helpPage.accessibilityDescription}
@@ -93,7 +99,8 @@ export function HelpPage() {
             </AppLink>
           </div>
         </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

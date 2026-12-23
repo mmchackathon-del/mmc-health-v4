@@ -376,7 +376,7 @@ export function HospitalMap({
   selectedId: controlledSelectedId,
   onSelectFacility,
 }: HospitalMapProps) {
-  const { p3, language, theme, navigate } = useApp();
+  const { p3, language, navigate } = useApp();
   const [internalSelectedId, setInternalSelectedId] = useState<string>('');
   const [tileWarning, setTileWarning] = useState<boolean>(false);
   const [tileRetryNonce, setTileRetryNonce] = useState<number>(0);
@@ -622,7 +622,7 @@ export function HospitalMap({
     };
 
     try {
-      const styleUrl = theme === 'dark' ? cfg.openFreeMapDarkStyleUrl : cfg.openFreeMapLightStyleUrl;
+      const styleUrl = cfg.openFreeMapLightStyleUrl;
       const glLayer = maplibreGL({
         style: styleUrl,
         attributionControl: false,
@@ -664,7 +664,7 @@ export function HospitalMap({
         baseLayerRef.current = null;
       }
     };
-  }, [theme, tileRetryNonce]);
+  }, [tileRetryNonce]);
 
   const buildMarkerIcon = (item: UnifiedMarkerItem, isSelected: boolean): L.DivIcon => {
     if (item.kind === 'supabase') {

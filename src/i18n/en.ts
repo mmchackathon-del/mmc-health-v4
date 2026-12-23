@@ -10,8 +10,6 @@ export const en: TranslationDictionary = {
     languageLabel: 'Language',
     english: 'English',
     nepali: 'नेपाली',
-    switchToLight: 'Switch to light theme',
-    switchToDark: 'Switch to dark theme',
     openMenu: 'Open navigation menu',
     closeMenu: 'Close navigation menu',
     backHome: 'Back to Home',
@@ -348,7 +346,7 @@ export const en: TranslationDictionary = {
       {
         title: 'Accessible by Design',
         description:
-          'High contrast, clear typography, keyboard navigation, large touch targets, and light/dark themes target WCAG 2.2 AA.',
+          'High contrast Red & White styling, clear typography, keyboard navigation, and large touch targets built toward WCAG 2.2 AA.',
       },
       {
         title: 'Privacy & Safety Mindset',
@@ -433,7 +431,7 @@ export const en: TranslationDictionary = {
         category: 'roadmap',
         question: 'What works right now in Phase 1?',
         answer:
-          'Phase 1 delivers the public website foundation: responsive layout, light and dark themes, English and Nepali translation structure, Nepal emergency reference numbers, searchable FAQs, help documentation, and a validated contact form with local browser persistence.',
+          'Phase 1 delivers the public website foundation: responsive Red & White design, English and Nepali translation structure, Nepal emergency reference numbers, searchable FAQs, help documentation, and a validated contact form with local browser persistence.',
         relatedRoute: '/help',
         relatedLabel: 'Open Help Centre',
       },
@@ -496,14 +494,14 @@ export const en: TranslationDictionary = {
   helpPage: {
     heading: 'Help Centre',
     description:
-      'Practical guidance for navigating the SwasthyaSetu Phase 1 public website, switching languages or themes, and understanding what comes next.',
+      'Practical guidance for navigating the SwasthyaSetu Phase 1 public website, switching languages, and understanding what comes next.',
     gettingStartedHeading: 'Getting Started',
     gettingStartedSteps: [
       {
         number: '01',
-        title: 'Choose Your Language & Theme',
+        title: 'Choose Your Language',
         description:
-          'Use the language selector to switch between English and Nepali, and toggle light or dark theme from the top bar for comfortable reading.',
+          'Use the language selector in the top bar or settings to switch cleanly between English and Nepali for comfortable reading.',
       },
       {
         number: '02',
@@ -547,7 +545,7 @@ export const en: TranslationDictionary = {
     supportCta: 'Open Contact Form',
     accessibilityHeading: 'Accessibility Commitment',
     accessibilityDescription:
-      'SwasthyaSetu is built toward WCAG 2.2 AA standards with semantic HTML, high contrast light and dark themes, 44px minimum mobile touch targets, reduced-motion compliance, and full keyboard operation.',
+      'SwasthyaSetu is built toward WCAG 2.2 AA standards with semantic HTML, a consistent high-contrast Red & White palette, 44px minimum mobile touch targets, reduced-motion compliance, and full keyboard operation.',
   },
   contactPage: {
     homeHeading: 'Contact & Inquiries',
@@ -790,7 +788,7 @@ export const en: TranslationDictionary = {
       { id: 'app-ai', label: 'AI Assistant', description: 'Educational health information companion.' },
       { id: 'app-maternal', label: 'Pregnancy & Mother Care', description: 'Maternal timelines and antenatal checklists.' },
       { id: 'app-help', label: 'Help', description: 'Support resources, FAQs, and platform guides.' },
-      { id: 'app-settings', label: 'Settings', description: 'Language, theme, privacy, and notification controls.' },
+      { id: 'app-settings', label: 'Settings', description: 'Language, Easy Mode accessibility, privacy, and notification controls.' },
     ],
   },
   legal: {
@@ -803,7 +801,7 @@ export const en: TranslationDictionary = {
       },
       {
         heading: '2. Browser Local Storage',
-        body: 'Your selected theme (light or dark), language preference (English or Nepali), and any contact form inquiries you choose to submit are stored solely in your own browser storage (localStorage). You can clear saved inquiries directly from the Contact page at any time.',
+        body: 'Your language preference (English or Nepali), Easy Mode accessibility toggle, and any contact form inquiries you choose to submit are stored solely in your own browser storage (localStorage). You can clear saved inquiries directly from the Contact page at any time.',
       },
       {
         heading: '3. Future Backend Integration',

@@ -25,7 +25,7 @@ export function ImageWithFallback({
   return (
     <figure className={`m-0 flex h-full flex-col ${className}`}>
       <div
-        className={`relative w-full overflow-hidden rounded-xl border border-border bg-surface-subtle ${aspectClass}`}
+        className={`relative w-full overflow-hidden rounded-2xl border border-border bg-surface-subtle shadow-[var(--cc-shadow-sm)] ${aspectClass}`}
       >
         {failed ? (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center text-ink-muted">
@@ -62,9 +62,9 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-6 sm:p-8">
+    <div className="flex flex-col items-start gap-3.5 rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)] sm:p-8">
       {icon ? (
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-subtle text-brand">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
           {icon}
         </div>
       ) : null}
@@ -80,7 +80,7 @@ export function LoadingState({ label }: { label: string }) {
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-[240px] items-center justify-center gap-3 rounded-xl border border-border bg-surface p-8 text-sm text-ink-muted"
+      className="flex min-h-[240px] items-center justify-center gap-3 rounded-2xl border border-border bg-surface p-8 text-sm font-medium text-ink-muted shadow-[var(--cc-shadow-sm)]"
     >
       <span
         className="h-5 w-5 animate-spin rounded-full border-2 border-border-strong border-t-brand"
@@ -103,7 +103,7 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 rounded-xl border border-emergency/30 bg-emergency-soft p-6"
+      className="flex flex-col items-start gap-3 rounded-2xl border border-emergency/30 bg-emergency-soft p-6 shadow-[var(--cc-shadow-sm)]"
     >
       <h3 className="text-base font-semibold text-emergency">{title}</h3>
       <p className="text-sm leading-relaxed text-ink">{description}</p>

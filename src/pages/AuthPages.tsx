@@ -66,8 +66,8 @@ export function SignInPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-12 sm:px-6 lg:py-16">
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
-        <div className="border-b border-border bg-surface-subtle/75 px-6 py-4 sm:px-8">
+      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--cc-shadow-md)]">
+        <div className="border-b border-border bg-gradient-to-r from-brand-soft/65 via-surface to-surface px-6 py-4 sm:px-8">
           <SwasthyaSetuLogo variant="sidebar" language={language} />
         </div>
         <div className="p-6 sm:p-8">
@@ -209,8 +209,8 @@ export function RegisterPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-12 sm:px-6 lg:py-16">
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
-        <div className="border-b border-border bg-surface-subtle/75 px-6 py-4 sm:px-8">
+      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--cc-shadow-md)]">
+        <div className="border-b border-border bg-gradient-to-r from-brand-soft/65 via-surface to-surface px-6 py-4 sm:px-8">
           <SwasthyaSetuLogo variant="sidebar" language={language} />
         </div>
         <div className="p-6 sm:p-8">
@@ -431,8 +431,8 @@ export function ForgotPasswordPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-12 sm:px-6 lg:py-16">
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
-        <div className="border-b border-border bg-surface-subtle/75 px-6 py-4 sm:px-8">
+      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--cc-shadow-md)]">
+        <div className="border-b border-border bg-gradient-to-r from-brand-soft/65 via-surface to-surface px-6 py-4 sm:px-8">
           <SwasthyaSetuLogo variant="sidebar" language={language} />
         </div>
         <div className="p-6 sm:p-8">
@@ -520,8 +520,8 @@ export function ResetPasswordPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-12 sm:px-6 lg:py-16">
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
-        <div className="border-b border-border bg-surface-subtle/75 px-6 py-4 sm:px-8">
+      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--cc-shadow-md)]">
+        <div className="border-b border-border bg-gradient-to-r from-brand-soft/65 via-surface to-surface px-6 py-4 sm:px-8">
           <SwasthyaSetuLogo variant="sidebar" language={language} />
         </div>
         <div className="p-6 sm:p-8">

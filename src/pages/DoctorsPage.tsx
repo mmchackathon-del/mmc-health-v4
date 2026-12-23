@@ -39,6 +39,7 @@ import { getInitials } from '../utils/authValidation';
 import { AppLink, Button } from '../components/ui/Button';
 import { LoadingState } from '../components/ui/Feedback';
 import { AccessibleModal } from '../components/ui/Overlay';
+import { PageHeader } from '../components/shared/PageHeader';
 import { SupabaseNotice } from '../components/shared/SupabaseNotice';
 
 export function DoctorsPage() {
@@ -191,48 +192,62 @@ export function DoctorsPage() {
     language === 'ne' ? 'नजिकका डाक्टर खोज्नुहोस्' : 'Find Nearby Doctors';
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-      <header className="flex flex-col gap-5 border-b border-border pb-8 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-3xl">
-          <p className="text-sm font-semibold text-teal">{p4.directory.eyebrow}</p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            {p4.directory.title}
-          </h1>
-          <p className="mt-3 text-base leading-relaxed text-ink-muted">{p4.directory.subtitle}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {userLocation ? (
-            <Button type="button" variant="outline" size="md" onClick={handleClearLocation}>
-              <X className="h-4 w-4" aria-hidden="true" />
-              <span>{p3.directory.clearLocation}</span>
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
+    <div className="bg-canvas pb-14">
+      <PageHeader
+        variant="crimson"
+        icon={<Stethoscope className="h-5 w-5" aria-hidden="true" />}
+        kicker={p4.directory.eyebrow}
+        title={p4.directory.title}
+        description={p4.directory.subtitle}
+        actions={
+          <>
+            {userLocation ? (
+              <Button
+                type="button"
+                size="md"
+                onClick={handleClearLocation}
+                className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+                <span>{p3.directory.clearLocation}</span>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="md"
+                disabled={locatingLocation}
+                onClick={() => setLocationModalOpen(true)}
+                className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
+              >
+                {locatingLocation ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LocateFixed className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>{locatingLocation ? p3.directory.locatingLocation : findNearbyDoctorsLabel}</span>
+              </Button>
+            )}
+            <AppLink
+              to="/appointments"
               size="md"
-              disabled={locatingLocation}
-              onClick={() => setLocationModalOpen(true)}
+              className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
             >
-              {locatingLocation ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <LocateFixed className="h-4 w-4" aria-hidden="true" />
-              )}
-              <span>{locatingLocation ? p3.directory.locatingLocation : findNearbyDoctorsLabel}</span>
-            </Button>
-          )}
-          <AppLink to="/appointments" variant="outline" size="md">
-            <Calendar className="h-4 w-4" aria-hidden="true" />
-            <span>{p4.directory.myAppointmentsCta}</span>
-          </AppLink>
-          <AppLink to="/register" variant="primary" size="md">
-            <Stethoscope className="h-4 w-4" aria-hidden="true" />
-            <span>{p4.directory.doctorRegisterCta}</span>
-          </AppLink>
-        </div>
-      </header>
+              <Calendar className="h-4 w-4" aria-hidden="true" />
+              <span>{p4.directory.myAppointmentsCta}</span>
+            </AppLink>
+            <AppLink
+              to="/register"
+              size="md"
+              className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
+            >
+              <Stethoscope className="h-4 w-4" aria-hidden="true" />
+              <span>{p4.directory.doctorRegisterCta}</span>
+            </AppLink>
+          </>
+        }
+      />
+
+      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
 
       <div className="mt-6 space-y-4">
         <SupabaseNotice compact />
@@ -356,7 +371,7 @@ export function DoctorsPage() {
       </div>
 
       {/* Filters */}
-      <section aria-label={p4.directory.searchLabel} className="mt-6 rounded-xl border border-border bg-surface p-5">
+      <section aria-label={p4.directory.searchLabel} className="mt-6 rounded-2xl border border-border bg-surface p-5 shadow-[var(--cc-shadow-sm)]">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
           <div className="md:col-span-5">
             <label htmlFor="doctor-search" className="block text-xs font-semibold text-ink-secondary">
@@ -506,8 +521,8 @@ export function DoctorsPage() {
         {loading ? (
           <LoadingState label="Loading verified doctors..." />
         ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-border bg-surface p-8 text-center sm:p-10">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-teal-soft text-teal">
+          <div className="rounded-2xl border border-border bg-surface p-8 text-center shadow-[var(--cc-shadow-sm)] sm:p-10">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand-soft text-brand">
               <Stethoscope className="h-6 w-6" aria-hidden="true" />
             </span>
             <h2 className="mt-4 font-display text-xl font-bold text-ink">{p4.directory.emptyTitle}</h2>
@@ -546,11 +561,11 @@ export function DoctorsPage() {
                 return (
                   <article
                     key={doc.user_id}
-                    className="flex flex-col justify-between rounded-xl border border-border bg-surface p-5"
+                    className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-[var(--cc-shadow-sm)] hover:border-brand/40 hover:shadow-[var(--cc-shadow-md)] cc-transition"
                   >
                     <div>
                       <div className="flex items-start gap-3.5">
-                        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-teal-soft font-semibold text-teal">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-brand-soft font-semibold text-brand">
                           {photoUrl ? (
                             <img
                               src={photoUrl}
@@ -563,11 +578,11 @@ export function DoctorsPage() {
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">
                             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{p4.directory.verifiedBadge}</span>
                           </span>
-                          <h2 className="mt-1 truncate font-display text-lg font-bold text-ink">
+                          <h2 className="mt-1.5 truncate font-display text-lg font-bold text-ink">
                             {doc.full_name}
                           </h2>
                           <p className="text-sm font-medium text-brand">
@@ -647,6 +662,7 @@ export function DoctorsPage() {
           </Button>
         </div>
       </AccessibleModal>
+      </div>
     </div>
   );
 }

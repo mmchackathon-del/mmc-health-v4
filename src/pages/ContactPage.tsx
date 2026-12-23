@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Info, Trash2 } from 'lucide-react';
+import { CheckCircle2, Info, Mail, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { submitContactInquiryToSupabase } from '../lib/adminService';
@@ -18,6 +18,7 @@ import {
 } from '../utils/storage';
 import { Button } from '../components/ui/Button';
 import { ErrorState } from '../components/ui/Feedback';
+import { PageHeader } from '../components/shared/PageHeader';
 
 const EMPTY_FORM: ContactFormInput = {
   name: '',
@@ -106,21 +107,21 @@ export function ContactPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-      <header className="max-w-2xl">
-        <p className="text-sm font-medium text-brand">{t.nav.contact}</p>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-          {t.contactPage.pageHeading}
-        </h1>
-        <p className="mt-3 text-base leading-relaxed text-ink-muted">
-          {t.contactPage.pageDescription}
-        </p>
-      </header>
+    <div>
+      <PageHeader
+        variant="crimson"
+        maxWidth="max-w-6xl"
+        icon={<Mail className="h-5 w-5" aria-hidden="true" />}
+        kicker={t.nav.contact}
+        title={t.contactPage.pageHeading}
+        description={t.contactPage.pageDescription}
+      />
 
-      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
-        {/* Form column */}
-        <section className="lg:col-span-7" aria-labelledby="contact-form-heading">
-          <div className="rounded-xl border border-border bg-surface p-6 sm:p-8">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          {/* Form column */}
+          <section className="lg:col-span-7" aria-labelledby="contact-form-heading">
+            <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)] sm:p-8">
             <h2 id="contact-form-heading" className="text-xl font-semibold text-ink">
               {t.contactPage.formHeading}
             </h2>
@@ -275,7 +276,7 @@ export function ContactPage() {
 
         {/* Sidebar column */}
         <aside className="space-y-8 lg:col-span-5">
-          <div className="rounded-xl border border-border bg-surface p-6">
+          <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
             <h2 className="text-lg font-semibold text-ink">{t.contactPage.channelsHeading}</h2>
             <dl className="mt-4 divide-y divide-border text-sm">
               {t.contactPage.channels.map((ch) => (
@@ -288,7 +289,7 @@ export function ContactPage() {
             </dl>
           </div>
 
-          <div className="rounded-xl border border-border bg-surface p-6">
+          <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-semibold text-ink">{t.contactPage.savedHeading}</h2>
@@ -328,7 +329,8 @@ export function ContactPage() {
               </ul>
             )}
           </div>
-        </aside>
+          </aside>
+        </div>
       </div>
     </div>
   );

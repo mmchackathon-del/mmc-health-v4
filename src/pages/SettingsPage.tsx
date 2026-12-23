@@ -2,18 +2,13 @@ import { Accessibility, ArrowRight, Compass, LogOut } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { upsertNotificationPreferences, upsertUserPreferences } from '../lib/authService';
-import type { AccentColor } from '../types/database';
-import { mapPaletteToAccent, type ThemePaletteId } from '../utils/themePalettes';
 import { AppLink, Button } from '../components/ui/Button';
 import { SupabaseNotice } from '../components/shared/SupabaseNotice';
-import { ThemeCustomizer } from '../components/shared/ThemeCustomizer';
+import { PageHeader } from '../components/shared/PageHeader';
 import { getPhase2Copy } from '../i18n/phase2';
 
 export function SettingsPage() {
   const {
-    theme,
-    accentColor,
-    palette,
     language,
     setLanguage,
     easyMode,
@@ -31,21 +26,15 @@ export function SettingsPage() {
   const { user, signOut } = useAuth();
 
   const syncPrefs = (overrides: {
-    theme?: 'light' | 'dark';
-    palette?: ThemePaletteId;
-    accent?: AccentColor;
     easy?: boolean;
     lang?: 'en' | 'ne';
     readAloud?: boolean;
   }) => {
-    const resolvedAccent =
-      overrides.accent ??
-      (overrides.palette ? mapPaletteToAccent(overrides.palette) : mapPaletteToAccent(palette));
     if (user) {
       void upsertUserPreferences({
         user_id: user.id,
-        theme: overrides.theme ?? theme,
-        accent_color: resolvedAccent ?? accentColor,
+        theme: 'light',
+        accent_color: 'teal',
         easy_mode: overrides.easy ?? easyMode,
         preferred_language: overrides.lang ?? language,
         read_aloud_enabled: overrides.readAloud ?? readAloudEnabled,
@@ -71,24 +60,25 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-      <header className="max-w-2xl">
-        <p className="text-sm font-medium text-brand">{p2.settings.title}</p>
-        <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-          {p2.settings.title}
-        </h1>
-        <p className="mt-2 text-base text-ink-muted">{p2.settings.subtitle}</p>
-      </header>
+    <div className="bg-canvas pb-14">
+      <PageHeader
+        variant="crimson"
+        maxWidth="max-w-4xl"
+        kicker={p2.accountMenu.settings}
+        title={p2.settings.title}
+        description={p2.settings.subtitle}
+      />
 
-      <div className="mt-6">
-        <SupabaseNotice compact />
-      </div>
+      <div className="mx-auto max-w-4xl px-4 pt-6 sm:px-6 lg:px-8">
+        <div>
+          <SupabaseNotice compact />
+        </div>
 
-      <p className="mt-4 text-xs text-ink-muted">{p2.settings.localPersistenceNote}</p>
+        <p className="mt-4 text-xs text-ink-muted">{p2.settings.localPersistenceNote}</p>
 
-      <div className="mt-8 space-y-6">
-        {/* Easy Mode */}
-        <section className="rounded-xl border border-border bg-surface p-6">
+        <div className="mt-6 space-y-6">
+          {/* Easy Mode */}
+          <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div>
               <h2 className="flex items-center gap-2 text-lg font-semibold text-ink">
@@ -137,53 +127,45 @@ export function SettingsPage() {
           </div>
         </section>
 
-        {/* Appearance: Theme & 4 Coordinated Palettes */}
-        <section className="rounded-xl border border-border bg-surface p-6">
-          <h2 className="text-lg font-semibold text-ink">{p2.settings.appearanceSection}</h2>
-          <div className="mt-5">
-            <ThemeCustomizer onPreferenceChange={(next) => syncPrefs(next)} />
-          </div>
-
-          {/* Language */}
-          <div className="mt-6 border-t border-border pt-5">
-            <p className="text-sm font-medium text-ink">{p2.settings.languageSection}</p>
-            <div className="mt-2 grid max-w-sm grid-cols-2 gap-2">
-              <button
-                type="button"
-                aria-pressed={language === 'en'}
-                onClick={() => {
-                  setLanguage('en');
-                  syncPrefs({ lang: 'en' });
-                }}
-                className={`min-h-11 rounded-lg border px-3 text-sm font-medium cursor-pointer cc-transition ${
-                  language === 'en'
-                    ? 'border-brand bg-brand-soft text-brand-strong'
-                    : 'border-border bg-canvas text-ink-secondary hover:bg-surface-subtle'
-                }`}
-              >
-                {t.common.english}
-              </button>
-              <button
-                type="button"
-                aria-pressed={language === 'ne'}
-                onClick={() => {
-                  setLanguage('ne');
-                  syncPrefs({ lang: 'ne' });
-                }}
-                className={`min-h-11 rounded-lg border px-3 text-sm font-medium cursor-pointer cc-transition ${
-                  language === 'ne'
-                    ? 'border-brand bg-brand-soft text-brand-strong'
-                    : 'border-border bg-canvas text-ink-secondary hover:bg-surface-subtle'
-                }`}
-              >
-                {t.common.nepali}
-              </button>
-            </div>
+        {/* Language */}
+        <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
+          <h2 className="text-lg font-semibold text-ink">{p2.settings.languageSection}</h2>
+          <div className="mt-3 grid max-w-sm grid-cols-2 gap-2">
+            <button
+              type="button"
+              aria-pressed={language === 'en'}
+              onClick={() => {
+                setLanguage('en');
+                syncPrefs({ lang: 'en' });
+              }}
+              className={`min-h-11 rounded-lg border px-3 text-sm font-medium cursor-pointer cc-transition ${
+                language === 'en'
+                  ? 'border-brand bg-brand-soft text-brand-strong'
+                  : 'border-border bg-canvas text-ink-secondary hover:bg-surface-subtle'
+              }`}
+            >
+              {t.common.english}
+            </button>
+            <button
+              type="button"
+              aria-pressed={language === 'ne'}
+              onClick={() => {
+                setLanguage('ne');
+                syncPrefs({ lang: 'ne' });
+              }}
+              className={`min-h-11 rounded-lg border px-3 text-sm font-medium cursor-pointer cc-transition ${
+                language === 'ne'
+                  ? 'border-brand bg-brand-soft text-brand-strong'
+                  : 'border-border bg-canvas text-ink-secondary hover:bg-surface-subtle'
+              }`}
+            >
+              {t.common.nepali}
+            </button>
           </div>
         </section>
 
         {/* Notifications */}
-        <section className="rounded-xl border border-border bg-surface p-6">
+        <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
           <h2 className="text-lg font-semibold text-ink">{p2.settings.notificationsSection}</h2>
           <div className="mt-4 divide-y divide-border">
             {(
@@ -210,17 +192,17 @@ export function SettingsPage() {
 
         {/* Privacy, Security & Onboarding */}
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="rounded-xl border border-border bg-surface p-6">
+          <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
             <h2 className="text-base font-semibold text-ink">{p2.settings.privacySection}</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{p2.settings.privacyBody}</p>
           </div>
-          <div className="rounded-xl border border-border bg-surface p-6">
+          <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
             <h2 className="text-base font-semibold text-ink">{p2.settings.securitySection}</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{p2.settings.securityBody}</p>
           </div>
         </section>
 
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-surface p-6">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
           <div className="flex items-center gap-2.5">
             <Compass className="h-5 w-5 text-brand" aria-hidden="true" />
             <span className="text-sm font-medium text-ink">{p2.settings.onboardingRow}</span>
@@ -254,6 +236,7 @@ export function SettingsPage() {
             </Button>
           ) : null}
         </section>
+      </div>
       </div>
     </div>
   );

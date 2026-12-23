@@ -1,13 +1,5 @@
-import type { AccentColor } from '../types/database';
-import {
-  DEFAULT_THEME_PALETTE,
-  isThemePaletteId,
-  mapAccentToPalette,
-  type ThemePaletteId,
-} from './themePalettes';
 import type { ContactSubmission } from './validation';
 
-export type ThemeMode = 'light' | 'dark';
 export type LanguageCode = 'en' | 'ne';
 
 export interface LocalNotificationPrefs {
@@ -39,9 +31,6 @@ export const DEFAULT_ONBOARDING_STATE: LocalOnboardingState = {
 };
 
 const STORAGE_KEYS = {
-  theme: 'careconnect.theme',
-  accent: 'careconnect.accent',
-  palette: 'careconnect.palette',
   language: 'careconnect.language',
   easyMode: 'careconnect.easy_mode',
   readAloud: 'careconnect.read_aloud',
@@ -64,73 +53,6 @@ function getSafeLocalStorage(): Storage | null {
     return window.localStorage;
   } catch {
     return null;
-  }
-}
-
-export function readStoredTheme(): ThemeMode {
-  const storage = getSafeLocalStorage();
-  const saved = storage?.getItem(STORAGE_KEYS.theme);
-  if (saved === 'dark' || saved === 'light') {
-    return saved;
-  }
-  if (typeof window !== 'undefined' && window.matchMedia) {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-  return 'light';
-}
-
-export function writeStoredTheme(theme: ThemeMode): void {
-  const storage = getSafeLocalStorage();
-  try {
-    storage?.setItem(STORAGE_KEYS.theme, theme);
-  } catch {
-    // Ignore storage write errors
-  }
-  if (typeof document !== 'undefined') {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-  }
-}
-
-export function readStoredAccent(): AccentColor {
-  const saved = getSafeLocalStorage()?.getItem(STORAGE_KEYS.accent);
-  if (saved === 'blue' || saved === 'teal' || saved === 'slate') {
-    return saved;
-  }
-  return 'teal';
-}
-
-export function writeStoredAccent(accent: AccentColor): void {
-  try {
-    getSafeLocalStorage()?.setItem(STORAGE_KEYS.accent, accent);
-  } catch {
-    // Ignore storage errors
-  }
-  if (typeof document !== 'undefined') {
-    document.documentElement.setAttribute('data-accent', accent);
-  }
-}
-
-export function readStoredPalette(): ThemePaletteId {
-  const storage = getSafeLocalStorage();
-  const savedPalette = storage?.getItem(STORAGE_KEYS.palette);
-  if (isThemePaletteId(savedPalette)) {
-    return savedPalette;
-  }
-  const savedAccent = storage?.getItem(STORAGE_KEYS.accent);
-  if (savedAccent === 'blue' || savedAccent === 'teal' || savedAccent === 'slate') {
-    return mapAccentToPalette(savedAccent);
-  }
-  return DEFAULT_THEME_PALETTE;
-}
-
-export function writeStoredPalette(palette: ThemePaletteId): void {
-  try {
-    getSafeLocalStorage()?.setItem(STORAGE_KEYS.palette, palette);
-  } catch {
-    // Ignore storage errors
-  }
-  if (typeof document !== 'undefined') {
-    document.documentElement.setAttribute('data-palette', palette);
   }
 }
 

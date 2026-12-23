@@ -176,14 +176,14 @@ const GUIDE_TOPICS: readonly GuideTopic[] = [
   },
   {
     id: 'settings',
-    keywordsEn: ['setting', 'theme', 'dark', 'light', 'language', 'nepali', 'english', 'easy mode', 'privacy', 'accessibility'],
-    keywordsNe: ['सेटिङ', 'थिम', 'डार्क', 'भाषा', 'नेपाली', 'अंग्रेजी', 'सजिलो मोड', 'गोपनीयता'],
-    titleEn: 'Settings, Language, Theme & Accessibility',
-    titleNe: 'सेटिङ, भाषा, थिम र पहुँच सुविधा',
+    keywordsEn: ['setting', 'language', 'nepali', 'english', 'easy mode', 'privacy', 'accessibility', 'notifications'],
+    keywordsNe: ['सेटिङ', 'भाषा', 'नेपाली', 'अंग्रेजी', 'सजिलो मोड', 'गोपनीयता', 'सूचना'],
+    titleEn: 'Settings, Language & Accessibility',
+    titleNe: 'सेटिङ, भाषा र पहुँच सुविधा',
     answerEn:
-      'Adjust light or dark theme, accent color, English/Nepali language, notification preferences, Easy Mode, or read-aloud settings under Settings.',
+      'Adjust English or Nepali language, notification preferences, Easy Mode, or read-aloud controls under Settings.',
     answerNe:
-      'सेटिङ पृष्ठबाट लाइट/डार्क थिम, नेपाली/अंग्रेजी भाषा, सूचना प्राथमिकता र सजिलो मोड परिवर्तन गर्न सकिन्छ।',
+      'सेटिङ पृष्ठबाट नेपाली/अङ्ग्रेजी भाषा, सूचना प्राथमिकता, पढेर सुनाउने सुविधा र सजिलो मोड परिवर्तन गर्न सकिन्छ।',
     links: [
       { route: '/settings', labelEn: 'Open Settings', labelNe: 'सेटिङ खोल्नुहोस्' },
       { route: '/profile', labelEn: 'Edit Profile', labelNe: 'प्रोफाइल' },
@@ -418,7 +418,7 @@ export function buildPortalGuideKnowledgeContext(
     '- /ai-assistant (AI Health Assistant): Separate educational health tool using the patient’s optional own Gemini API key (BYOK)',
     '- /easy-mode (Easy Mode): Larger text, simplified controls & read-aloud helpers',
     '- /onboarding (Guided Tour): 11-step introduction to SwasthyaSetu',
-    '- /settings (Settings): Light/dark theme, color palette, English/Nepali language, notifications',
+    '- /settings (Settings): English/Nepali language, Easy Mode, read-aloud, and notification preferences',
     '- /profile (Profile): Account details and preferences',
     '- /signin, /register, /forgot-password (Auth): Sign in, create account, or reset password',
     '- /emergency (Emergency): Nepal Ambulance 102, Police 100, Fire 101 & emergency preparedness',

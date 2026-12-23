@@ -7,34 +7,22 @@ import { getPhase5Copy, type Phase5Copy } from '../i18n/phase5';
 import { getPhase6Copy, type Phase6Copy } from '../i18n/phase6';
 import { getPhase7Copy, type Phase7Copy } from '../i18n/phase7';
 import { getPhase8Copy, type Phase8Copy } from '../i18n/phase8';
-import type { AccentColor } from '../types/database';
 import { normalizePath } from '../utils/router';
+import { resetScrollOnNavigation } from '../utils/scroll';
 import {
-  DEFAULT_THEME_PALETTE,
-  mapPaletteToAccent,
-  type ThemePaletteId,
-} from '../utils/themePalettes';
-import {
-  readStoredAccent,
   readStoredEasyMode,
   readStoredLanguage,
   readStoredNotificationPrefs,
   readStoredOnboarding,
-  readStoredPalette,
   readStoredReadAloud,
-  readStoredTheme,
-  writeStoredAccent,
   writeStoredEasyMode,
   writeStoredLanguage,
   writeStoredNotificationPrefs,
   writeStoredOnboarding,
-  writeStoredPalette,
   writeStoredReadAloud,
-  writeStoredTheme,
   type LanguageCode,
   type LocalNotificationPrefs,
   type LocalOnboardingState,
-  type ThemeMode,
 } from '../utils/storage';
 
 export interface ToastItem {
@@ -48,14 +36,6 @@ interface AppContextValue {
   currentPath: string;
   currentSearch: string;
   navigate: (to: string, options?: { replace?: boolean }) => void;
-  theme: ThemeMode;
-  setTheme: (theme: ThemeMode) => void;
-  toggleTheme: () => void;
-  accentColor: AccentColor;
-  setAccentColor: (accent: AccentColor) => void;
-  palette: ThemePaletteId;
-  setPalette: (palette: ThemePaletteId) => void;
-  restoreDefaultTheme: () => void;
   easyMode: boolean;
   setEasyMode: (enabled: boolean) => void;
   readAloudEnabled: boolean;
@@ -89,9 +69,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [currentSearch, setCurrentSearch] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.search : ''
   );
-  const [theme, setThemeState] = useState<ThemeMode>(() => readStoredTheme());
-  const [accentColor, setAccentColorState] = useState<AccentColor>(() => readStoredAccent());
-  const [palette, setPaletteState] = useState<ThemePaletteId>(() => readStoredPalette());
   const [easyMode, setEasyModeState] = useState<boolean>(() => readStoredEasyMode());
   const [readAloudEnabled, setReadAloudState] = useState<boolean>(() => readStoredReadAloud());
   const [notificationPrefs, setNotificationPrefsState] = useState<LocalNotificationPrefs>(() =>
@@ -102,18 +79,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
   const [language, setLanguageState] = useState<LanguageCode>(() => readStoredLanguage());
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-
-  useEffect(() => {
-    writeStoredTheme(theme);
-  }, [theme]);
-
-  useEffect(() => {
-    writeStoredAccent(accentColor);
-  }, [accentColor]);
-
-  useEffect(() => {
-    writeStoredPalette(palette);
-  }, [palette]);
 
   useEffect(() => {
     writeStoredEasyMode(easyMode);
@@ -165,7 +130,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const nextFull = `${nextPathname}${nextSearch}${nextHash}`;
     const currentFull = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    const pathChanged = window.location.pathname !== nextPathname;
+    const pathChanged = normalizePath(window.location.pathname) !== nextPathname;
 
     if (currentFull !== nextFull) {
       if (options?.replace) {
@@ -177,24 +142,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCurrentPath(nextPathname);
     setCurrentSearch(nextSearch);
     if (pathChanged) {
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      resetScrollOnNavigation();
+      window.requestAnimationFrame(() => {
+        resetScrollOnNavigation();
+      });
     }
   }, []);
 
-  const setTheme = useCallback((next: ThemeMode) => setThemeState(next), []);
-  const toggleTheme = useCallback(() => {
-    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  }, []);
-  const setAccentColor = useCallback((next: AccentColor) => setAccentColorState(next), []);
-  const setPalette = useCallback((next: ThemePaletteId) => {
-    setPaletteState(next);
-    setAccentColorState(mapPaletteToAccent(next));
-  }, []);
-  const restoreDefaultTheme = useCallback(() => {
-    setThemeState('light');
-    setPaletteState(DEFAULT_THEME_PALETTE);
-    setAccentColorState(mapPaletteToAccent(DEFAULT_THEME_PALETTE));
-  }, []);
   const setEasyMode = useCallback((next: boolean) => setEasyModeState(next), []);
   const setReadAloudEnabled = useCallback((next: boolean) => setReadAloudState(next), []);
   const setNotificationPrefs = useCallback((next: LocalNotificationPrefs) => {
@@ -235,14 +189,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       currentPath,
       currentSearch,
       navigate,
-      theme,
-      setTheme,
-      toggleTheme,
-      accentColor,
-      setAccentColor,
-      palette,
-      setPalette,
-      restoreDefaultTheme,
       easyMode,
       setEasyMode,
       readAloudEnabled,
@@ -270,14 +216,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       currentPath,
       currentSearch,
       navigate,
-      theme,
-      setTheme,
-      toggleTheme,
-      accentColor,
-      setAccentColor,
-      palette,
-      setPalette,
-      restoreDefaultTheme,
       easyMode,
       setEasyMode,
       readAloudEnabled,

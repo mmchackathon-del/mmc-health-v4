@@ -52,6 +52,7 @@ import { formatKathmanduDateTime, getKathmanduDateParts } from '../utils/kathman
 import { AppLink, Button } from '../components/ui/Button';
 import { LoadingState } from '../components/ui/Feedback';
 import { AccessibleModal } from '../components/ui/Overlay';
+import { PageHeader } from '../components/shared/PageHeader';
 import { ProtectedRoute } from '../components/shared/ProtectedRoute';
 
 type MedTab = 'today' | 'prescriptions' | 'history' | 'refills' | 'settings';
@@ -291,65 +292,75 @@ export function MedicinesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
-        <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-sm font-semibold text-teal">{p5.medicines.eyebrow}</p>
-            <h1 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-              {p5.medicines.title}
-            </h1>
-            <p className="mt-2 max-w-3xl text-base text-ink-muted">{p5.medicines.subtitle}</p>
-          </div>
-          <AppLink to="/records" variant="outline" size="md">
-            <FileText className="h-4 w-4" aria-hidden="true" />
-            <span>{p5.records.title}</span>
-          </AppLink>
-        </header>
-
-        <div className="mt-6 space-y-3">
-          <div className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning-soft p-4 text-sm text-ink">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
-            <span>{p5.medicines.boundaryNotice}</span>
-          </div>
-
-          {schemaPending ? (
-            <div role="status" className="flex items-start gap-2.5 rounded-xl border border-brand/30 bg-brand-soft p-4 text-sm text-ink">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-              <span>{p5.medicines.schemaPendingNotice}</span>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="mt-6 flex flex-wrap gap-2 border-b border-border pb-3" role="tablist" aria-label={p5.medicines.title}>
-          {(Object.keys(p5.medicines.tabs) as MedTab[]).map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              onClick={() => setTab(k)}
-              className={`min-h-11 rounded-lg px-4 text-sm font-semibold cursor-pointer cc-transition ${
-                tab === k
-                  ? 'bg-brand text-on-brand'
-                  : 'border border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
-              }`}
+      <div className="bg-canvas pb-14">
+        <PageHeader
+          variant="crimson"
+          maxWidth="max-w-6xl"
+          icon={<Pill className="h-5 w-5" aria-hidden="true" />}
+          kicker={p5.medicines.eyebrow}
+          title={p5.medicines.title}
+          description={p5.medicines.subtitle}
+          actions={
+            <AppLink
+              to="/records"
+              size="md"
+              className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
             >
-              {p5.medicines.tabs[k]}
-            </button>
-          ))}
-        </div>
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              <span>{p5.records.title}</span>
+            </AppLink>
+          }
+        />
 
-        {loading ? (
-          <div className="mt-8">
-            <LoadingState label="Loading medication schedule..." />
+        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
+          <div className="space-y-3">
+            <div className="flex items-start gap-2.5 rounded-2xl border border-warning/40 bg-warning-soft p-4 text-sm text-ink shadow-[var(--cc-shadow-sm)]">
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
+              <span>{p5.medicines.boundaryNotice}</span>
+            </div>
+
+            {schemaPending ? (
+              <div role="status" className="flex items-start gap-2.5 rounded-2xl border border-brand/30 bg-brand-soft p-4 text-sm text-ink shadow-[var(--cc-shadow-sm)]">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                <span>{p5.medicines.schemaPendingNotice}</span>
+              </div>
+            ) : null}
           </div>
-        ) : tab === 'today' ? (
-          <div className="mt-6 space-y-6">
-            {todayOccurrences.length === 0 ? (
-              <div className="rounded-xl border border-border bg-surface p-8 text-center">
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-teal-soft text-teal">
-                  <Pill className="h-6 w-6" aria-hidden="true" />
-                </span>
+
+          <div
+            className="mt-6 flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-2 shadow-[var(--cc-shadow-sm)]"
+            role="tablist"
+            aria-label={p5.medicines.title}
+          >
+            {(Object.keys(p5.medicines.tabs) as MedTab[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => setTab(k)}
+                className={`min-h-10 rounded-full px-4 text-sm font-semibold cursor-pointer cc-transition ${
+                  tab === k
+                    ? 'bg-brand text-on-brand shadow-xs'
+                    : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                }`}
+              >
+                {p5.medicines.tabs[k]}
+              </button>
+            ))}
+          </div>
+
+          {loading ? (
+            <div className="mt-8">
+              <LoadingState label="Loading medication schedule..." />
+            </div>
+          ) : tab === 'today' ? (
+            <div className="mt-6 space-y-6">
+              {todayOccurrences.length === 0 ? (
+                <div className="rounded-2xl border border-border bg-surface p-8 text-center shadow-[var(--cc-shadow-sm)]">
+                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                    <Pill className="h-6 w-6" aria-hidden="true" />
+                  </span>
                 <h2 className="mt-4 font-display text-xl font-bold text-ink">{p5.medicines.emptyTodayTitle}</h2>
                 <p className="mx-auto mt-2 max-w-xl text-sm text-ink-muted">{p5.medicines.emptyTodayBody}</p>
                 <div className="mt-5">
@@ -367,7 +378,7 @@ export function MedicinesPage() {
                     <h2 className="font-display text-lg font-bold text-ink">{p5.medicines.periods[period]}</h2>
                     <div className="mt-3 space-y-3">
                       {list.map((occ) => (
-                        <article key={occ.dedupeKey} className="rounded-xl border border-border bg-surface p-5">
+                        <article key={occ.dedupeKey} className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--cc-shadow-sm)]">
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
                               <p className="text-sm font-semibold text-brand tabular-nums">
@@ -418,13 +429,13 @@ export function MedicinesPage() {
         ) : tab === 'prescriptions' ? (
           <div className="mt-6 space-y-4">
             {prescriptions.length === 0 ? (
-              <div className="rounded-xl border border-border bg-surface p-8 text-center">
+              <div className="rounded-2xl border border-border bg-surface p-8 text-center shadow-[var(--cc-shadow-sm)]">
                 <h2 className="font-display text-xl font-bold text-ink">{p5.medicines.emptyRxTitle}</h2>
                 <p className="mx-auto mt-2 max-w-xl text-sm text-ink-muted">{p5.medicines.emptyRxBody}</p>
               </div>
             ) : (
               prescriptions.map((rx) => (
-                <article key={rx.id} className="rounded-xl border border-border bg-surface p-6">
+                <article key={rx.id} className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="font-mono text-xs text-ink-muted">{rx.reference_code}</p>
@@ -468,7 +479,7 @@ export function MedicinesPage() {
             )}
           </div>
         ) : tab === 'history' ? (
-          <div className="mt-6 rounded-xl border border-border bg-surface p-6">
+          <div className="mt-6 rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
             {events.length === 0 ? (
               <p className="text-sm text-ink-muted">{p5.medicines.emptyHistory}</p>
             ) : (
@@ -478,7 +489,7 @@ export function MedicinesPage() {
                   return (
                     <li
                       key={ev.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-canvas px-4 py-3 text-sm"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-canvas px-4 py-3 text-sm"
                     >
                       <div>
                         <p className="font-semibold text-ink">{item?.medicine_name ?? 'Medication'}</p>
@@ -507,7 +518,7 @@ export function MedicinesPage() {
         ) : tab === 'refills' ? (
           <div className="mt-6 space-y-4">
             {activeRxForRefills.length === 0 ? (
-              <div className="rounded-xl border border-border bg-surface p-8 text-center">
+              <div className="rounded-2xl border border-border bg-surface p-8 text-center shadow-[var(--cc-shadow-sm)]">
                 <p className="text-sm text-ink-muted">{p5.medicines.emptyRefills}</p>
               </div>
             ) : (
@@ -524,7 +535,7 @@ export function MedicinesPage() {
                   todayDateKey: todayKey,
                 });
                 return (
-                  <article key={rx.id} className="rounded-xl border border-border bg-surface p-5">
+                  <article key={rx.id} className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--cc-shadow-sm)]">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <p className="font-mono text-xs text-ink-muted">{rx.reference_code}</p>
@@ -561,7 +572,7 @@ export function MedicinesPage() {
             )}
           </div>
         ) : (
-          <form onSubmit={handleSavePrefs} className="mt-6 space-y-6 rounded-xl border border-border bg-surface p-6">
+          <form onSubmit={handleSavePrefs} className="mt-6 space-y-6 rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
             <div className="rounded-lg border border-brand/30 bg-brand-soft p-4 text-xs leading-relaxed text-ink">
               {p5.medicines.deliveryHonestyNote}
             </div>
@@ -708,6 +719,7 @@ export function MedicinesPage() {
             </div>
           ) : null}
         </AccessibleModal>
+        </div>
       </div>
     </ProtectedRoute>
   );

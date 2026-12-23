@@ -208,7 +208,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
           </div>
         ) : (
           <>
-            <header className="mt-6 flex flex-wrap items-start justify-between gap-4 border-b border-border pb-6">
+            <header className="mt-6 flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
               <div>
                 <p className="font-mono text-xs text-ink-muted">{appt.reference_code}</p>
                 <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-ink">
@@ -232,7 +232,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
 
             {appt && (appt.status === 'confirmed' || appt.status === 'rescheduled' || appt.status === 'pending') &&
             user && (user.id === appt.patient_id || user.id === appt.doctor_id) ? (
-              <div className="mt-6 flex flex-col gap-3 rounded-xl border border-teal/35 bg-teal-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-brand/25 bg-brand-soft/65 p-5 shadow-[var(--cc-shadow-sm)] sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-2.5 text-sm text-ink">
                   <Video className="mt-0.5 h-5 w-5 shrink-0 text-teal" aria-hidden="true" />
                   <div>
@@ -331,7 +331,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
             <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="space-y-6 lg:col-span-7">
                 {/* Preparation Notes */}
-                <section className="rounded-xl border border-border bg-surface p-6">
+                <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
                   <h2 className="text-base font-semibold text-ink">
                     {p4.appointments.preparationHeading}
                   </h2>
@@ -373,7 +373,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
                 </section>
 
                 {/* Supporting Documents (Private Storage) */}
-                <section className="rounded-xl border border-border bg-surface p-6">
+                <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-base font-semibold text-ink">
                       {p4.appointments.documentsHeading}
@@ -421,7 +421,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
                 {/* Follow-Up Foundation */}
                 {user?.id === appt.doctor_id &&
                 (appt.status === 'confirmed' || appt.status === 'rescheduled' || appt.status === 'completed') ? (
-                  <section className="rounded-xl border border-border bg-surface p-6">
+                  <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
                     <h2 className="text-base font-semibold text-ink">
                       {p4.appointments.followUpHeading}
                     </h2>
@@ -481,7 +481,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
               {/* Actions & History */}
               <aside className="space-y-6 lg:col-span-5">
                 {(appt.status === 'pending' || appt.status === 'confirmed' || appt.status === 'rescheduled') ? (
-                  <div className="rounded-xl border border-border bg-surface p-6">
+                  <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
                     <Button
                       type="button"
                       variant="outline"
@@ -495,7 +495,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
                   </div>
                 ) : null}
 
-                <section className="rounded-xl border border-border bg-surface p-6">
+                <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
                   <h2 className="text-base font-semibold text-ink">
                     {p4.appointments.historyHeading}
                   </h2>

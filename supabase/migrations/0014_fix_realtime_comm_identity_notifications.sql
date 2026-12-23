@@ -618,12 +618,13 @@ end;
 $$;
 
 -- 8. Enrich appointment notifications with sender_id & route (keeps privacy safe)
+drop function if exists public.notify_user_appointment_event(uuid, text, text, text, uuid);
 create or replace function public.notify_user_appointment_event(
   target_user_id uuid,
   evt_type text,
   notif_title text,
   notif_body text,
-  appt_id uuid
+  appt_id uuid default null
 )
 returns void
 language plpgsql

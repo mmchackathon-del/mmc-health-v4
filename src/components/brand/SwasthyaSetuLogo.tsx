@@ -13,30 +13,30 @@ export function SwasthyaSetuMark({
 }: SwasthyaSetuMarkProps) {
   const containerClass =
     surface === 'dark'
-      ? 'text-[#4EC4BA]'
+      ? 'text-[#F87171]'
       : surface === 'light'
-        ? 'text-[#126B73]'
+        ? 'text-[#B91C1C]'
         : 'text-brand';
 
   const bridgeStroke =
     surface === 'dark'
-      ? '#072227'
+      ? '#2A090B'
       : surface === 'light'
         ? '#FFFFFF'
         : 'var(--cc-on-brand)';
 
   const horizonStroke =
     surface === 'dark'
-      ? '#163B3D'
+      ? '#3F191E'
       : surface === 'light'
-        ? '#DCF0E7'
+        ? '#FEE2E2'
         : 'var(--cc-brand-soft)';
 
   const nodeFill =
     surface === 'dark'
-      ? '#E88D6F'
+      ? '#FCD34D'
       : surface === 'light'
-        ? '#E17C5B'
+        ? '#FEF3C7'
         : 'var(--cc-accent)';
 
   return (
@@ -49,7 +49,7 @@ export function SwasthyaSetuMark({
       className={`shrink-0 ${containerClass} ${className}`}
     >
       {/* Clean rounded healthcare tile foundation */}
-      <rect x="2" y="2" width="36" height="36" rx="10" fill="currentColor" />
+      <rect x="2" y="2" width="36" height="36" rx="11" fill="currentColor" />
       {/* Subtle horizon bridge deck connecting people & care */}
       <path d="M8 27H32" stroke={horizonStroke} strokeWidth="2.2" strokeLinecap="round" />
       {/* Two steady pillars */}
@@ -86,16 +86,16 @@ export function SwasthyaSetuLogo({
 }: SwasthyaSetuLogoProps) {
   const titleColor =
     surface === 'dark'
-      ? 'text-[#F0F5F6]'
+      ? 'text-[#F8F4F5]'
       : surface === 'light'
-        ? 'text-[#17333B]'
+        ? 'text-[#18181B]'
         : 'text-ink';
 
   const mutedColor =
     surface === 'dark'
-      ? 'text-[#B2C2C7]'
+      ? 'text-[#C8BCC0]'
       : surface === 'light'
-        ? 'text-[#475D64]'
+        ? 'text-[#595358]'
         : 'text-ink-muted';
 
   const brandName = language === 'ne' ? 'स्वास्थ्य सेतु' : 'SwasthyaSetu';

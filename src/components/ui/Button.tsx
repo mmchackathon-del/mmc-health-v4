@@ -6,19 +6,19 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-brand text-on-brand hover:bg-brand-hover border border-transparent shadow-xs',
+    'bg-brand text-on-brand hover:bg-brand-hover border border-transparent shadow-[var(--cc-shadow-sm)] active:translate-y-px',
   secondary:
-    'bg-teal text-on-teal hover:bg-teal-hover border border-transparent shadow-xs',
+    'bg-teal text-on-teal hover:bg-teal-hover border border-transparent shadow-[var(--cc-shadow-sm)] active:translate-y-px',
   outline:
-    'bg-surface text-ink border border-border-strong hover:bg-surface-subtle',
+    'bg-surface text-ink border border-border-strong hover:bg-surface-subtle hover:border-brand/40 shadow-[var(--cc-shadow-sm)]',
   ghost:
     'bg-transparent text-ink-secondary border border-transparent hover:bg-surface-subtle hover:text-ink',
   emergency:
-    'bg-emergency text-on-emergency hover:bg-emergency-hover border border-transparent shadow-xs',
+    'bg-emergency text-on-emergency hover:bg-emergency-hover border border-transparent shadow-[var(--cc-shadow-sm)] active:translate-y-px',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'min-h-10 px-3.5 py-2 text-sm',
+  sm: 'min-h-10 px-4 py-2 text-sm',
   md: 'min-h-11 px-5 py-2.5 text-sm',
   lg: 'min-h-12 px-6 py-3 text-base',
 };
@@ -38,7 +38,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap shrink-0 cursor-pointer cc-transition disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap shrink-0 cursor-pointer cc-transition disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...props}
     />
   );
@@ -90,7 +90,7 @@ export function AppLink({
     <a
       href={to}
       onClick={handleClick}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap shrink-0 cc-transition ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap shrink-0 cc-transition ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...props}
     >
       {children}

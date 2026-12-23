@@ -70,7 +70,7 @@ export function AccountMenu() {
         aria-haspopup="menu"
         aria-label={p2.accountMenu.label}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-border-strong bg-brand-soft text-sm font-semibold text-brand-strong hover:border-brand cursor-pointer cc-transition"
+        className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-border-strong bg-brand-soft text-xs font-bold text-brand-strong hover:border-brand cursor-pointer cc-transition"
       >
         {avatarUrl && avatarUrl.startsWith('https://') ? (
           <img
@@ -87,7 +87,7 @@ export function AccountMenu() {
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-60 rounded-xl border border-border bg-surface p-2 shadow-md"
+          className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-border bg-surface p-2 shadow-[var(--cc-shadow-md)]"
         >
           <div className="border-b border-border px-3 py-2.5">
             <p className="truncate text-sm font-semibold text-ink">{displayName}</p>

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { HelpCircle, Search, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { fetchPublishedCmsFaqs } from '../lib/adminService';
 import type { CmsFaqRecord } from '../types/database';
 import type { FaqContentItem } from '../i18n/types';
 import { filterFaqEntries, type FaqCategory } from '../utils/validation';
 import { FaqAccordion } from '../components/shared/FaqAccordion';
+import { PageHeader } from '../components/shared/PageHeader';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/Feedback';
 
@@ -56,71 +57,71 @@ export function FaqPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-      <header className="max-w-2xl">
-        <p className="text-sm font-medium text-brand">{t.nav.faq}</p>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-          {t.faqSection.pageHeading}
-        </h1>
-        <p className="mt-3 text-base leading-relaxed text-ink-muted">
-          {t.faqSection.pageDescription}
-        </p>
-      </header>
+    <div>
+      <PageHeader
+        variant="crimson"
+        maxWidth="max-w-4xl"
+        icon={<HelpCircle className="h-5 w-5" aria-hidden="true" />}
+        kicker={t.nav.faq}
+        title={t.faqSection.pageHeading}
+        description={t.faqSection.pageDescription}
+      />
 
-      <section className="mt-8 space-y-5">
-        <div>
-          <label htmlFor="faq-search" className="block text-sm font-medium text-ink">
-            {t.faqSection.searchLabel}
-          </label>
-          <div className="relative mt-2">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-              aria-hidden="true"
-            />
-            <input
-              id="faq-search"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t.faqSection.searchPlaceholder}
-              className="min-h-12 w-full rounded-lg border border-border-strong bg-surface pl-10 pr-11 text-base text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
-            />
-            {query ? (
-              <button
-                type="button"
-                aria-label={t.common.clear}
-                onClick={() => setQuery('')}
-                className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            ) : null}
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        <section className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-[var(--cc-shadow-sm)] sm:p-6">
+          <div>
+            <label htmlFor="faq-search" className="block text-sm font-medium text-ink">
+              {t.faqSection.searchLabel}
+            </label>
+            <div className="relative mt-2">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                aria-hidden="true"
+              />
+              <input
+                id="faq-search"
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t.faqSection.searchPlaceholder}
+                className="min-h-12 w-full rounded-xl border border-border-strong bg-canvas pl-10 pr-11 text-base text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+              />
+              {query ? (
+                <button
+                  type="button"
+                  aria-label={t.common.clear}
+                  onClick={() => setQuery('')}
+                  className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
           </div>
-        </div>
 
-        <div role="group" aria-label={t.faqSection.categoryLabel} className="flex flex-wrap gap-2">
-          {FAQ_CATEGORIES.map((cat) => {
-            const active = category === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setCategory(cat)}
-                className={`min-h-10 rounded-lg border px-3.5 text-sm font-medium cursor-pointer cc-transition ${
-                  active
-                    ? 'border-brand bg-brand-soft text-brand-strong'
-                    : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
-                }`}
-              >
-                {t.faqSection.categories[cat]}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+          <div role="group" aria-label={t.faqSection.categoryLabel} className="flex flex-wrap gap-2">
+            {FAQ_CATEGORIES.map((cat) => {
+              const active = category === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setCategory(cat)}
+                  className={`min-h-10 rounded-full border px-4 text-sm font-semibold cursor-pointer cc-transition ${
+                    active
+                      ? 'border-brand bg-brand text-on-brand shadow-xs'
+                      : 'border-border bg-surface-subtle text-ink-secondary hover:bg-canvas hover:text-ink'
+                  }`}
+                >
+                  {t.faqSection.categories[cat]}
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-      <section className="mt-8" aria-live="polite">
+        <section className="mt-8" aria-live="polite">
         {filtered.length > 0 ? (
           <FaqAccordion items={filtered} defaultOpenId={filtered[0]?.id} />
         ) : (
@@ -134,7 +135,8 @@ export function FaqPage() {
             }
           />
         )}
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

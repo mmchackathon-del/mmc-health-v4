@@ -63,7 +63,7 @@ export function SelectedFacilityPanel({
     const typeLabel = language === 'ne' ? osm.facilityTypeLabelNe : osm.facilityTypeLabel;
     const categoryTone =
       osm.category === 'hospital'
-        ? 'bg-sky-100 text-sky-900 dark:bg-sky-950/60 dark:text-sky-200'
+        ? 'bg-sky-100 text-sky-900'
         : osm.category === 'clinic'
           ? 'bg-teal-soft text-teal'
           : 'bg-warning-soft text-warning';

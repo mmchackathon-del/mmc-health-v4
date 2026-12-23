@@ -94,11 +94,16 @@ export function HospitalDetailPage({ slug }: { slug: string }) {
         <span>{p3.detail.backToDirectory}</span>
       </AppLink>
 
-      <header className="mt-5 border-b border-border pb-6">
-        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
-          <span className="text-brand">{facility.facility_type}</span>
-          <span aria-hidden="true" className="text-ink-subtle">·</span>
-          <span className={facility.verification_status === 'verified' ? 'inline-flex items-center gap-1 text-success' : 'text-ink-muted'}>
+      <header className="mt-5 rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-brand">{facility.facility_type}</span>
+          <span
+            className={
+              facility.verification_status === 'verified'
+                ? 'inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-0.5 text-success'
+                : 'text-ink-muted'
+            }
+          >
             {facility.verification_status === 'verified' ? (
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             ) : null}
@@ -113,17 +118,16 @@ export function HospitalDetailPage({ slug }: { slug: string }) {
             </span>
           </span>
           {facility.emergency_services_verified ? (
-            <>
-              <span aria-hidden="true" className="text-ink-subtle">·</span>
-              <span className="text-emergency">{p3.directory.emergencyVerifiedBadge}</span>
-            </>
+            <span className="rounded-full bg-emergency-soft px-2.5 py-0.5 text-emergency">
+              {p3.directory.emergencyVerifiedBadge}
+            </span>
           ) : null}
         </div>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+        <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
           {facility.name}
         </h1>
         <p className="mt-2 flex items-start gap-2 text-base text-ink-muted">
-          <MapPin className="mt-1 h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+          <MapPin className="mt-1 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
           <span>
             {[facility.address, facility.ward ? `Ward ${facility.ward}` : '', facility.municipality, facility.district, facility.province]
               .filter(Boolean)
@@ -134,7 +138,7 @@ export function HospitalDetailPage({ slug }: { slug: string }) {
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
-          <section className="rounded-xl border border-border bg-surface p-6">
+          <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
             <h2 className="text-lg font-semibold text-ink">{p3.detail.contactHeading}</h2>
             <div className="mt-4 space-y-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
@@ -168,12 +172,12 @@ export function HospitalDetailPage({ slug }: { slug: string }) {
             </div>
           </section>
 
-          <section className="rounded-xl border border-border bg-surface p-6">
+          <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
             <h2 className="text-lg font-semibold text-ink">{p3.detail.servicesHeading}</h2>
             {facility.services.length > 0 ? (
               <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {facility.services.map((s) => (
-                  <li key={s.id} className="rounded-lg border border-border bg-canvas px-3.5 py-2 text-sm text-ink">
+                  <li key={s.id} className="rounded-xl border border-border bg-canvas px-3.5 py-2 text-sm text-ink">
                     {s.service_name}
                   </li>
                 ))}
@@ -184,7 +188,7 @@ export function HospitalDetailPage({ slug }: { slug: string }) {
           </section>
 
           <section className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <div className="rounded-xl border border-border bg-surface p-6">
+            <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
               <h2 className="text-base font-semibold text-ink">{p3.detail.departmentsHeading}</h2>
               {facility.departments.length > 0 ? (
                 <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-secondary">
@@ -196,7 +200,7 @@ export function HospitalDetailPage({ slug }: { slug: string }) {
                 <p className="mt-2 text-sm text-ink-muted">{p3.detail.noDepartments}</p>
               )}
             </div>
-            <div className="rounded-xl border border-border bg-surface p-6">
+            <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
               <h2 className="text-base font-semibold text-ink">{p3.detail.specializationsHeading}</h2>
               {facility.specializations.length > 0 ? (
                 <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-secondary">
@@ -212,7 +216,7 @@ export function HospitalDetailPage({ slug }: { slug: string }) {
         </div>
 
         <aside className="space-y-6 lg:col-span-5">
-          <section className="rounded-xl border border-border bg-surface p-5">
+          <section className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--cc-shadow-sm)]">
             <h2 className="mb-3 text-lg font-semibold text-ink">{p3.detail.locationHeading}</h2>
             {hasCoords ? (
               <MapErrorBoundary title={p3.directory.mapFallbackTitle} body={p3.directory.mapFallbackBody}>
@@ -226,7 +230,7 @@ export function HospitalDetailPage({ slug }: { slug: string }) {
                 </Suspense>
               </MapErrorBoundary>
             ) : (
-              <p className="rounded-lg border border-border bg-canvas p-4 text-sm text-ink-muted">
+              <p className="rounded-xl border border-border bg-canvas p-4 text-sm text-ink-muted">
                 {p3.detail.noCoords}
               </p>
             )}
@@ -234,14 +238,14 @@ export function HospitalDetailPage({ slug }: { slug: string }) {
               href={directionsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-hover cc-transition"
+              className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-hover cc-transition"
             >
               <span>{p3.detail.openDirections}</span>
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
             </a>
           </section>
 
-          <section className="rounded-xl border border-border bg-surface p-6">
+          <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
             <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
               <ShieldCheck className="h-4 w-4 text-brand" aria-hidden="true" />
               <span>{p3.detail.facilityInfoHeading}</span>

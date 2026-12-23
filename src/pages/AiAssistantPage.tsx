@@ -39,6 +39,7 @@ import type {
 } from '../types/database';
 import { AiSettingsPanel } from '../components/ai/AiSettingsPanel';
 import { AppLink, Button } from '../components/ui/Button';
+import { PageHeader } from '../components/shared/PageHeader';
 
 const DISCLAIMER_STORAGE_KEY = 'careconnect.ai.disclaimer.v1';
 
@@ -283,58 +284,65 @@ export function AiAssistantPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+    <div className="bg-canvas pb-14">
       {/* Header & Clear Separation from Portal Guide */}
-      <header className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface-subtle/60 p-6 lg:flex-row lg:items-end">
-        <div className="max-w-3xl">
-          <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-text">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            <span>{p8.aiAssistant.identityNotice}</span>
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            {p8.aiAssistant.tabTitle}
-          </h1>
-          <p className="mt-2 text-base leading-relaxed text-ink-muted">{p8.aiAssistant.subtitle}</p>
-        </div>
+      <PageHeader
+        variant="crimson"
+        maxWidth="max-w-6xl"
+        icon={<Sparkles className="h-5 w-5" aria-hidden="true" />}
+        kicker={p8.aiAssistant.identityNotice}
+        title={p8.aiAssistant.tabTitle}
+        description={p8.aiAssistant.subtitle}
+        actions={
+          <>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setSettingsOpen((prev) => !prev)}
+              aria-expanded={settingsOpen}
+              className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
+            >
+              <Settings className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {isNe ? 'एआई सेटिङ' : 'AI Settings'}
+                {isPatientKeyConnected ? ` (${keyHint})` : ''}
+              </span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => window.dispatchEvent(new CustomEvent('careconnect:open-portal-guide'))}
+              className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
+            >
+              <Compass className="h-4 w-4" aria-hidden="true" />
+              <span>{p8.aiAssistant.openPortalGuideBtn}</span>
+            </Button>
+            <AppLink
+              to="/doctors"
+              size="sm"
+              className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
+            >
+              <Stethoscope className="h-4 w-4" aria-hidden="true" />
+              <span>{p8.aiAssistant.humanDoctorBtn}</span>
+            </AppLink>
+            <AppLink
+              to="/emergency"
+              size="sm"
+              className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
+            >
+              <PhoneCall className="h-4 w-4" aria-hidden="true" />
+              <span>{p8.aiAssistant.emergencyBtn}</span>
+            </AppLink>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            variant={settingsOpen ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => setSettingsOpen((prev) => !prev)}
-            aria-expanded={settingsOpen}
-          >
-            <Settings className="h-4 w-4" aria-hidden="true" />
-            <span>
-              {isNe ? 'एआई सेटिङ' : 'AI Settings'}
-              {isPatientKeyConnected ? ` (${keyHint})` : ''}
-            </span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => window.dispatchEvent(new CustomEvent('careconnect:open-portal-guide'))}
-          >
-            <Compass className="h-4 w-4" aria-hidden="true" />
-            <span>{p8.aiAssistant.openPortalGuideBtn}</span>
-          </Button>
-          <AppLink to="/doctors" variant="secondary" size="sm">
-            <Stethoscope className="h-4 w-4" aria-hidden="true" />
-            <span>{p8.aiAssistant.humanDoctorBtn}</span>
-          </AppLink>
-          <AppLink to="/emergency" variant="emergency" size="sm">
-            <PhoneCall className="h-4 w-4" aria-hidden="true" />
-            <span>{p8.aiAssistant.emergencyBtn}</span>
-          </AppLink>
-        </div>
-      </header>
+      <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
 
       {/* Emergency Fast-Path Banner */}
       <section
         aria-label={p8.aiAssistant.emergencyBannerTitle}
-        className="mt-6 flex flex-col justify-between gap-3 rounded-xl border border-emergency/35 bg-emergency-soft/75 p-4 sm:flex-row sm:items-center"
+        className="flex flex-col justify-between gap-3 rounded-2xl border border-emergency/35 bg-emergency-soft/75 p-4 shadow-[var(--cc-shadow-sm)] sm:flex-row sm:items-center"
       >
         <div className="flex items-start gap-3">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-emergency" aria-hidden="true" />
@@ -497,7 +505,7 @@ export function AiAssistantPage() {
           {authSatisfied ? (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* History Sidebar */}
-              <aside className="rounded-xl border border-border bg-surface p-4 lg:col-span-4">
+              <aside className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--cc-shadow-sm)] lg:col-span-4">
                 <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
                   <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
                     <History className="h-4 w-4 text-brand" aria-hidden="true" />
@@ -565,7 +573,7 @@ export function AiAssistantPage() {
               </aside>
 
               {/* Main Chat Panel */}
-              <section className="flex flex-col rounded-xl border border-border bg-surface lg:col-span-8">
+              <section className="flex flex-col rounded-2xl border border-border bg-surface shadow-[var(--cc-shadow-sm)] lg:col-span-8">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
                   <div className="text-xs text-ink-muted">
                     {isPatientKeyConnected
@@ -792,6 +800,7 @@ export function AiAssistantPage() {
           ) : null}
         </div>
       )}
+      </div>
     </div>
   );
 }

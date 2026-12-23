@@ -33,7 +33,7 @@ export function ToastViewport() {
           <div
             key={toast.id}
             role={toast.tone === 'error' ? 'alert' : 'status'}
-            className="pointer-events-auto flex w-full items-start gap-3 rounded-xl border border-border-strong bg-surface-elevated p-4 shadow-md"
+            className="pointer-events-auto flex w-full items-start gap-3 rounded-2xl border border-border-strong bg-surface p-4 shadow-[var(--cc-shadow-md)]"
           >
             <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${toneText}`} aria-hidden="true" />
             <div className="min-w-0 flex-1">
@@ -46,7 +46,7 @@ export function ToastViewport() {
               type="button"
               onClick={() => dismissToast(toast.id)}
               aria-label={t.common.dismiss}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer cc-transition"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer cc-transition"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -91,7 +91,7 @@ export function AccessibleModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
@@ -101,15 +101,15 @@ export function AccessibleModal({
         aria-label={title}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-xl border border-border bg-surface p-6 shadow-md"
+        className="max-h-[90svh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-md)]"
       >
         <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
-          <h2 className="text-lg font-semibold text-ink">{title}</h2>
+          <h2 className="font-display text-lg font-bold text-ink">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t.common.close}
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer cc-transition"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer cc-transition"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

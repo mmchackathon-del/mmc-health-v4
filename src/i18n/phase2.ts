@@ -178,14 +178,6 @@ export interface Phase2Copy {
     title: string;
     subtitle: string;
     accountSection: string;
-    appearanceSection: string;
-    themeLabel: string;
-    lightMode: string;
-    darkMode: string;
-    accentLabel: string;
-    accentBlue: string;
-    accentTeal: string;
-    accentSlate: string;
     languageSection: string;
     easyModeSection: string;
     easyModeTitle: string;
@@ -432,16 +424,8 @@ export const PHASE2_EN: Phase2Copy = {
   },
   settings: {
     title: 'Settings',
-    subtitle: 'Customize language, theme, accent color, Easy Mode accessibility, notifications, and privacy.',
+    subtitle: 'Customize language, Easy Mode accessibility, notifications, and privacy.',
     accountSection: 'Account & Profile',
-    appearanceSection: 'Appearance',
-    themeLabel: 'Theme',
-    lightMode: 'Light',
-    darkMode: 'Dark',
-    accentLabel: 'Accent color',
-    accentBlue: 'Healthcare Blue',
-    accentTeal: 'Clinical Teal',
-    accentSlate: 'Calm Slate',
     languageSection: 'Language',
     easyModeSection: 'Easy Mode (Low Digital Literacy Support)',
     easyModeTitle: 'Enable Easy Mode',
@@ -462,7 +446,7 @@ export const PHASE2_EN: Phase2Copy = {
     securityBody: 'Passwords are managed exclusively by Supabase Auth. Administrator and verified-doctor roles cannot be self-assigned.',
     onboardingRow: 'First-time guided introduction',
     restartOnboarding: 'Restart Guided Tour',
-    localPersistenceNote: 'UI preferences (theme, accent color, language, Easy Mode, and notification choices) save immediately in your browser and sync to your Supabase account when signed in.',
+    localPersistenceNote: 'UI preferences (language, Easy Mode, read-aloud, and notification choices) save immediately in your browser and sync to your Supabase account when signed in.',
     supportLinks: 'Support & Account',
     savedToast: 'Preferences saved.',
   },
@@ -498,7 +482,7 @@ export const PHASE2_EN: Phase2Copy = {
       { id: 'doc', title: '3. Doctors', description: 'See information about finding doctors.', route: '/doctors' },
       { id: 'tour', title: '4. Guided Introduction', description: 'Step-by-step guide to SwasthyaSetu.', route: '/onboarding' },
       { id: 'help', title: '5. Help & Contact', description: 'Read simple answers or send a message.', route: '/help' },
-      { id: 'set', title: '6. Language & Text Size', description: 'Change Nepali/English or light/dark theme.', route: '/settings' },
+      { id: 'set', title: '6. Language & Text Size', description: 'Change English or Nepali language and notification preferences.', route: '/settings' },
     ],
   },
   onboarding: {
@@ -702,16 +686,8 @@ export const PHASE2_NE: Phase2Copy = {
   },
   settings: {
     title: 'सेटिङ',
-    subtitle: 'भाषा, थिम, रङ, सजिलो मोड, सूचना र गोपनीयता छनोट गर्नुहोस्।',
+    subtitle: 'भाषा, सजिलो मोड, सूचना र गोपनीयता छनोट गर्नुहोस्।',
     accountSection: 'खाता र प्रोफाइल',
-    appearanceSection: 'देखावट',
-    themeLabel: 'थिम',
-    lightMode: 'उज्यालो',
-    darkMode: 'अँध्यारो',
-    accentLabel: 'मुख्य रङ',
-    accentBlue: 'स्वास्थ्य निलो',
-    accentTeal: 'क्लिनिकल हरित-निलो',
-    accentSlate: 'शान्त स्लेट',
     languageSection: 'भाषा',
     easyModeSection: 'सजिलो मोड (सरल प्रयोग सहयोग)',
     easyModeTitle: 'सजिलो मोड सुरु गर्नुहोस्',
@@ -768,7 +744,7 @@ export const PHASE2_NE: Phase2Copy = {
       { id: 'doc', title: '३. डाक्टरहरू', description: 'डाक्टर खोजबारे जानकारी हेर्नुहोस्।', route: '/doctors' },
       { id: 'tour', title: '४. सुरुआती परिचय', description: 'स्वास्थ्य सेतु बुझ्ने सरल चरणहरू।', route: '/onboarding' },
       { id: 'help', title: '५. सहायता र सम्पर्क', description: 'सरल उत्तर पढ्नुहोस् वा सन्देश लेख्नुहोस्।', route: '/help' },
-      { id: 'set', title: '६. भाषा र अक्षरको आकार', description: 'नेपाली/अङ्ग्रेजी वा उज्यालो/अँध्यारो थिम।', route: '/settings' },
+      { id: 'set', title: '६. भाषा र अक्षरको आकार', description: 'नेपाली/अङ्ग्रेजी भाषा र सूचना प्राथमिकता बदल्नुहोस्।', route: '/settings' },
     ],
   },
   onboarding: {

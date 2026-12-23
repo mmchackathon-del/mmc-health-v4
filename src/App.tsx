@@ -40,8 +40,8 @@ import {
   HowItWorksPage,
   LegalPage,
   NotFoundPage,
-  ServicesPage,
 } from './pages/InfoPages';
+import { ServicesPage } from './pages/ServicesPage';
 
 const HospitalsPage = lazy(() =>
   import('./pages/HospitalsPage').then((m) => ({ default: m.HospitalsPage }))

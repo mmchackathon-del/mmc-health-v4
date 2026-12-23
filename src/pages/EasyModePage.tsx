@@ -16,6 +16,7 @@ import { useApp } from '../context/AppContext';
 import { AppLink, Button } from '../components/ui/Button';
 import { AccessibleModal } from '../components/ui/Overlay';
 import { ReadAloudButton } from '../components/shared/ReadAloudButton';
+import { PageHeader } from '../components/shared/PageHeader';
 import { isSpeechRecognitionSupported, startVoiceInput } from '../utils/speech';
 
 const ACTION_ICONS: Record<string, typeof PhoneCall> = {
@@ -101,38 +102,44 @@ export function EasyModePage() {
   const pageReadAloudText = `${p2.easyMode.pageTitle}. ${p2.easyMode.pageSubtitle}. ${p2.easyMode.emergencyTitle}. ${p2.easyMode.emergencyDesc}`;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-      <header className="flex flex-col gap-6 border-b border-border pb-8 md:flex-row md:items-end md:justify-between">
-        <div className="max-w-2xl">
-          <p className="text-sm font-semibold text-brand">{p2.accountMenu.easyMode}</p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            {p2.easyMode.pageTitle}
-          </h1>
-          <p className="mt-3 text-lg leading-relaxed text-ink-muted">{p2.easyMode.pageSubtitle}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 md:shrink-0 md:flex-nowrap">
-          <ReadAloudButton text={pageReadAloudText} />
-          <Button
-            type="button"
-            variant={easyMode ? 'outline' : 'primary'}
-            size="lg"
-            onClick={handleToggleEasyMode}
-            className="gap-2"
-          >
-            {easyMode ? (
-              <ToggleRight className="h-5 w-5 text-brand" aria-hidden="true" />
-            ) : (
-              <ToggleLeft className="h-5 w-5" aria-hidden="true" />
-            )}
-            <span>{easyMode ? p2.easyMode.disableLabel : p2.easyMode.enableLabel}</span>
-          </Button>
-        </div>
-      </header>
+    <div>
+      <PageHeader
+        variant="crimson"
+        maxWidth="max-w-5xl"
+        icon={<Compass className="h-5 w-5" aria-hidden="true" />}
+        kicker={p2.accountMenu.easyMode}
+        title={p2.easyMode.pageTitle}
+        description={p2.easyMode.pageSubtitle}
+        actions={
+          <>
+            <ReadAloudButton text={pageReadAloudText} className="rounded-xl border-white/25 shadow-xs" />
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              onClick={handleToggleEasyMode}
+              className={`gap-2 rounded-xl shadow-xs ${
+                easyMode
+                  ? 'border border-white/25 bg-white/15 text-on-brand hover:bg-white/25'
+                  : 'bg-surface text-brand hover:bg-brand-soft'
+              }`}
+            >
+              {easyMode ? (
+                <ToggleRight className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <ToggleLeft className="h-5 w-5" aria-hidden="true" />
+              )}
+              <span>{easyMode ? p2.easyMode.disableLabel : p2.easyMode.enableLabel}</span>
+            </Button>
+          </>
+        }
+      />
 
-      <section
-        aria-labelledby="easy-emergency-heading"
-        className="mt-8 rounded-xl border border-emergency/40 bg-emergency-soft p-6 sm:p-8"
-      >
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        <section
+          aria-labelledby="easy-emergency-heading"
+          className="rounded-2xl border border-emergency/35 bg-emergency-soft p-6 shadow-[var(--cc-shadow-sm)] sm:p-8"
+        >
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-xl">
             <h2
@@ -171,7 +178,7 @@ export function EasyModePage() {
                 key={action.id}
                 to={action.route}
                 variant="plain"
-                className="flex min-h-[104px] w-full items-start gap-4 rounded-xl border border-border-strong bg-surface p-5 text-left hover:border-brand hover:bg-surface-subtle"
+                className="flex min-h-[104px] w-full items-start gap-4 rounded-2xl border border-border bg-surface p-5 text-left shadow-[var(--cc-shadow-sm)] hover:border-brand/40 hover:bg-surface-subtle"
               >
                 <span
                   className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
@@ -197,7 +204,7 @@ export function EasyModePage() {
       </section>
 
       <section className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="rounded-xl border border-border bg-surface p-6">
+        <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
           <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink">
             <Mic className="h-5 w-5 text-brand" aria-hidden="true" />
             <span>{p2.easyMode.voiceInputTitle}</span>
@@ -250,7 +257,7 @@ export function EasyModePage() {
           ) : null}
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl border border-border bg-surface p-6">
+        <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
           <div>
             <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink">
               <HelpCircle className="h-5 w-5 text-brand" aria-hidden="true" />
@@ -286,6 +293,7 @@ export function EasyModePage() {
           </Button>
         </div>
       </AccessibleModal>
+      </div>
     </div>
   );
 }

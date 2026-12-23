@@ -267,13 +267,13 @@ export function PortalGuideWidget() {
                       : turn.matchedFrom === 'medical_boundary'
                         ? 'border-warning/40 bg-warning-soft/70'
                         : turn.matchedFrom === 'error'
-                          ? 'border-danger/40 bg-danger-soft/60'
+                          ? 'border-emergency/40 bg-emergency-soft/60'
                           : 'border-border bg-surface-subtle'
                   }`}
                 >
                   <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
                     {turn.matchedFrom === 'error' ? (
-                      <AlertCircle className="h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
+                      <AlertCircle className="h-4 w-4 shrink-0 text-emergency" aria-hidden="true" />
                     ) : null}
                     <span>{turn.title}</span>
                   </p>

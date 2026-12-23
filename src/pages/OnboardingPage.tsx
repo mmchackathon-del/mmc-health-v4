@@ -12,6 +12,7 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { AppLink, Button } from '../components/ui/Button';
 import { ReadAloudButton } from '../components/shared/ReadAloudButton';
+import { PageHeader } from '../components/shared/PageHeader';
 import { updateOwnProfile, upsertOnboardingStatus } from '../lib/authService';
 import { NEPAL_PROVINCES } from '../types/database';
 import { getDashboardRouteForRoles } from '../utils/authValidation';
@@ -118,7 +119,7 @@ export function OnboardingPage() {
   if (onboardingState.completed) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6 lg:py-20">
-        <div className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div className="rounded-2xl border border-border bg-surface p-8 text-center shadow-[var(--cc-shadow-md)]">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand">
             <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
           </span>
@@ -151,43 +152,51 @@ export function OnboardingPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-brand">{p2.onboarding.pageTitle}</p>
-          <p className="mt-1 text-sm text-ink-muted tabular-nums">
-            {p2.onboarding.stepOf} {step} / {TOTAL_STEPS}
-          </p>
-        </div>
-        <Button type="button" variant="ghost" size="sm" onClick={handleSkip}>
-          {p2.onboarding.skip}
-        </Button>
-      </div>
+    <div>
+      <PageHeader
+        variant="crimson"
+        maxWidth="max-w-4xl"
+        icon={<ShieldCheck className="h-5 w-5" aria-hidden="true" />}
+        kicker={`${p2.onboarding.stepOf} ${step} / ${TOTAL_STEPS}`}
+        title={p2.onboarding.pageTitle}
+        actions={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleSkip}
+            className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
+          >
+            {p2.onboarding.skip}
+          </Button>
+        }
+      />
 
-      <div
-        role="progressbar"
-        aria-valuenow={step}
-        aria-valuemin={1}
-        aria-valuemax={TOTAL_STEPS}
-        aria-label={`${p2.onboarding.stepOf} ${step} / ${TOTAL_STEPS}`}
-        className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-surface-subtle"
-      >
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
         <div
-          className="h-full rounded-full bg-brand cc-transition"
-          style={{ width: `${progressPercent}%` }}
-        />
-      </div>
-
-      <section className="mt-8 rounded-xl border border-border bg-surface p-6 sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            {currentStepData.title}
-          </h1>
-          <ReadAloudButton
-            text={`${currentStepData.title}. ${currentStepData.body} ${currentStepData.tip}`}
-            label={p2.onboarding.readStepAloud}
+          role="progressbar"
+          aria-valuenow={step}
+          aria-valuemin={1}
+          aria-valuemax={TOTAL_STEPS}
+          aria-label={`${p2.onboarding.stepOf} ${step} / ${TOTAL_STEPS}`}
+          className="h-2.5 w-full overflow-hidden rounded-full bg-surface-subtle"
+        >
+          <div
+            className="h-full rounded-full bg-brand cc-transition"
+            style={{ width: `${progressPercent}%` }}
           />
         </div>
+
+        <section className="mt-6 rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)] sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              {currentStepData.title}
+            </h2>
+            <ReadAloudButton
+              text={`${currentStepData.title}. ${currentStepData.body} ${currentStepData.tip}`}
+              label={p2.onboarding.readStepAloud}
+            />
+          </div>
 
         <p className="mt-4 text-base leading-relaxed text-ink-muted sm:text-lg">
           {currentStepData.body}
@@ -332,6 +341,7 @@ export function OnboardingPage() {
             }`}
           />
         ))}
+        </div>
       </div>
     </div>
   );

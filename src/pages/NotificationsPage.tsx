@@ -21,6 +21,7 @@ import {
   type NotificationFilterTab,
 } from '../utils/notificationUtils';
 import { AppLink, Button } from '../components/ui/Button';
+import { PageHeader } from '../components/shared/PageHeader';
 
 function CategoryBadgeIcon({ category }: { category: UserNotificationRecord['category'] }) {
   const cls = 'h-5 w-5 shrink-0';
@@ -88,55 +89,69 @@ export function NotificationsPage() {
   }
 
   return (
-    <section className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-ink sm:text-3xl">{p7.notifications.title}</h1>
-          <p className="mt-1 text-sm text-ink-secondary">{p7.notifications.subtitle}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span>{language === 'ne' ? 'ताजा गर्नुहोस्' : 'Refresh'}</span>
-          </Button>
-          {unreadCount > 0 && (
-            <Button variant="primary" size="sm" onClick={() => void markAllRead()}>
-              <CheckCheck className="h-4 w-4" aria-hidden="true" />
-              <span>{p7.notifications.markAllRead}</span>
+    <div className="bg-canvas pb-14">
+      <PageHeader
+        variant="crimson"
+        maxWidth="max-w-4xl"
+        icon={<Bell className="h-5 w-5" aria-hidden="true" />}
+        kicker={language === 'ne' ? 'सूचना केन्द्र' : 'Alert Inbox'}
+        title={p7.notifications.title}
+        description={p7.notifications.subtitle}
+        actions={
+          <>
+            <Button
+              size="sm"
+              onClick={() => void refresh()}
+              disabled={loading}
+              className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span>{language === 'ne' ? 'ताजा गर्नुहोस्' : 'Refresh'}</span>
             </Button>
-          )}
-        </div>
-      </div>
+            {unreadCount > 0 && (
+              <Button
+                size="sm"
+                onClick={() => void markAllRead()}
+                className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
+              >
+                <CheckCheck className="h-4 w-4" aria-hidden="true" />
+                <span>{p7.notifications.markAllRead}</span>
+              </Button>
+            )}
+          </>
+        }
+      />
 
-      <div className="mt-5 flex items-center gap-2">
-        {(['all', 'unread'] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(t)}
-            className={`min-h-10 rounded-lg border px-4 text-sm font-medium cursor-pointer transition ${
-              tab === t
-                ? 'border-brand bg-brand-soft text-brand-strong'
-                : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
-            }`}
+      <section className="mx-auto max-w-4xl px-4 pt-6 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-2">
+          {(['all', 'unread'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              className={`min-h-10 rounded-full px-4 text-sm font-semibold cursor-pointer cc-transition ${
+                tab === t
+                  ? 'bg-brand text-on-brand shadow-xs'
+                  : 'border border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              }`}
+            >
+              {t === 'all'
+                ? `${p7.notifications.tabAll} (${notifications.length})`
+                : `${p7.notifications.tabUnread} (${unreadCount})`}
+            </button>
+          ))}
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="mt-4 rounded-2xl border border-emergency/30 bg-emergency-soft px-4 py-3 text-sm text-emergency"
           >
-            {t === 'all'
-              ? `${p7.notifications.tabAll} (${notifications.length})`
-              : `${p7.notifications.tabUnread} (${unreadCount})`}
-          </button>
-        ))}
-      </div>
+            {error}
+          </div>
+        )}
 
-      {error && (
-        <div
-          role="alert"
-          className="mt-4 rounded-xl border border-emergency/30 bg-emergency-soft px-4 py-3 text-sm text-emergency"
-        >
-          {error}
-        </div>
-      )}
-
-      <div className="mt-5 overflow-hidden rounded-2xl border border-border bg-surface divide-y divide-border">
+        <div className="mt-5 overflow-hidden rounded-2xl border border-border bg-surface divide-y divide-border shadow-[var(--cc-shadow-sm)]">
         {filtered.length === 0 ? (
           <div className="px-6 py-14 text-center">
             <Bell className="mx-auto h-9 w-9 text-ink-muted" aria-hidden="true" />
@@ -205,13 +220,14 @@ export function NotificationsPage() {
         )}
       </div>
 
-      {hasMore && (
-        <div className="mt-6 flex justify-center">
-          <Button variant="outline" onClick={() => void loadMore()} disabled={loading}>
-            {p7.notifications.loadMore}
-          </Button>
-        </div>
-      )}
-    </section>
+        {hasMore && (
+          <div className="mt-6 flex justify-center">
+            <Button variant="outline" onClick={() => void loadMore()} disabled={loading}>
+              {p7.notifications.loadMore}
+            </Button>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

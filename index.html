@@ -25,34 +25,9 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('careconnect.theme');
-          var prefersDark =
-            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var shouldDark = saved === 'dark' || (saved !== 'light' && prefersDark);
-          if (shouldDark) {
-            document.documentElement.classList.add('dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-          }
-          var palette = localStorage.getItem('careconnect.palette');
-          var validPalettes = {
-            'himalayan-care': true,
-            'clinical-blue': true,
-            'forest-wellness': true,
-            'modern-health': true,
-          };
-          if (palette && validPalettes[palette]) {
-            document.documentElement.setAttribute('data-palette', palette);
-          } else {
-            var accent = localStorage.getItem('careconnect.accent');
-            var fallback =
-              accent === 'blue'
-                ? 'clinical-blue'
-                : accent === 'slate'
-                  ? 'modern-health'
-                  : 'himalayan-care';
-            document.documentElement.setAttribute('data-palette', fallback);
-          }
+          document.documentElement.classList.remove('dark');
+          document.documentElement.removeAttribute('data-palette');
+          document.documentElement.removeAttribute('data-accent');
           var lang = localStorage.getItem('careconnect.language');
           if (lang === 'ne' || lang === 'en') {
             document.documentElement.lang = lang;

@@ -81,8 +81,6 @@ export interface TranslationDictionary {
     languageLabel: string;
     english: string;
     nepali: string;
-    switchToLight: string;
-    switchToDark: string;
     openMenu: string;
     closeMenu: string;
     backHome: string;

@@ -11,6 +11,7 @@ import {
 import { getInitials, validateAvatarFile, validatePhoneOptional } from '../utils/authValidation';
 import { AppLink, Button } from '../components/ui/Button';
 import { ErrorState } from '../components/ui/Feedback';
+import { PageHeader } from '../components/shared/PageHeader';
 import { ProtectedRoute } from '../components/shared/ProtectedRoute';
 
 export function ProfilePage() {
@@ -143,60 +144,66 @@ export function ProfilePage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
-        <header className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
-          <div>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
-              {p2.profile.title}
-            </h1>
-            <p className="mt-2 text-sm text-ink-muted">{p2.profile.subtitle}</p>
-          </div>
-          <AppLink to="/settings" variant="outline" size="sm">
-            {p2.profile.viewSettings}
-          </AppLink>
-        </header>
+      <div className="bg-canvas pb-14">
+        <PageHeader
+          variant="crimson"
+          maxWidth="max-w-4xl"
+          kicker={p2.accountMenu.editProfile}
+          title={p2.profile.title}
+          description={p2.profile.subtitle}
+          actions={
+            <AppLink
+              to="/settings"
+              size="sm"
+              className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
+            >
+              {p2.profile.viewSettings}
+            </AppLink>
+          }
+        />
 
-        {errorMsg ? (
-          <div className="mt-6">
-            <ErrorState title={t.common.errorTitle} description={errorMsg} />
-          </div>
-        ) : null}
-
-        {/* Avatar Section */}
-        <section className="mt-8 rounded-xl border border-border bg-surface p-6">
-          <h2 className="text-lg font-semibold text-ink">{p2.profile.avatarHeading}</h2>
-          <div className="mt-4 flex flex-wrap items-center gap-5">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border-strong bg-brand-soft text-xl font-bold text-brand-strong">
-              {avatarPreview && avatarPreview.startsWith('https://') ? (
-                <img
-                  src={avatarPreview}
-                  alt={displayName}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span>{getInitials(displayName || user?.email || 'CC')}</span>
-              )}
+        <div className="mx-auto max-w-4xl px-4 pt-8 sm:px-6 lg:px-8">
+          {errorMsg ? (
+            <div className="mb-6">
+              <ErrorState title={t.common.errorTitle} description={errorMsg} />
             </div>
-            <div>
-              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border-strong bg-canvas px-4 text-sm font-medium text-ink hover:bg-surface-subtle">
-                <Upload className="h-4 w-4" aria-hidden="true" />
-                <span>{uploading ? p2.profile.uploading : p2.profile.uploadAvatar}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleAvatarChange}
-                  disabled={uploading}
-                  className="sr-only"
-                />
-              </label>
-              <p className="mt-2 text-xs text-ink-muted">{p2.profile.avatarHelp}</p>
-            </div>
-          </div>
-        </section>
+          ) : null}
 
-        {/* Personal Profile Form */}
-        <form onSubmit={handleSaveProfile} className="mt-6 rounded-xl border border-border bg-surface p-6">
+          {/* Avatar Section */}
+          <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
+            <h2 className="text-lg font-semibold text-ink">{p2.profile.avatarHeading}</h2>
+            <div className="mt-4 flex flex-wrap items-center gap-5">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border-strong bg-brand-soft text-xl font-bold text-brand-strong">
+                {avatarPreview && avatarPreview.startsWith('https://') ? (
+                  <img
+                    src={avatarPreview}
+                    alt={displayName}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span>{getInitials(displayName || user?.email || 'CC')}</span>
+                )}
+              </div>
+              <div>
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border-strong bg-canvas px-4 text-sm font-medium text-ink hover:bg-surface-subtle">
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  <span>{uploading ? p2.profile.uploading : p2.profile.uploadAvatar}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleAvatarChange}
+                    disabled={uploading}
+                    className="sr-only"
+                  />
+                </label>
+                <p className="mt-2 text-xs text-ink-muted">{p2.profile.avatarHelp}</p>
+              </div>
+            </div>
+          </section>
+
+          {/* Personal Profile Form */}
+          <form onSubmit={handleSaveProfile} className="mt-6 rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
           <h2 className="text-lg font-semibold text-ink">{p2.profile.personalHeading}</h2>
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
@@ -330,7 +337,7 @@ export function ProfilePage() {
 
         {/* Doctor Profile Foundation */}
         {roles.includes('doctor') ? (
-          <form onSubmit={handleSaveDoctor} className="mt-6 rounded-xl border border-border bg-surface p-6">
+          <form onSubmit={handleSaveDoctor} className="mt-6 rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]">
             <h2 className="text-lg font-semibold text-ink">{p2.profile.doctorSectionTitle}</h2>
             <p className="mt-1 text-xs text-ink-muted">{p2.auth.doctorPendingNotice}</p>
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -427,6 +434,7 @@ export function ProfilePage() {
             </div>
           </form>
         ) : null}
+        </div>
       </div>
     </ProtectedRoute>
   );

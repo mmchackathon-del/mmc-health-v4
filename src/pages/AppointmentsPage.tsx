@@ -16,6 +16,7 @@ import { formatKathmanduDateTime } from '../utils/kathmanduTime';
 import { AppLink, Button } from '../components/ui/Button';
 import { LoadingState } from '../components/ui/Feedback';
 import { AccessibleModal } from '../components/ui/Overlay';
+import { PageHeader } from '../components/shared/PageHeader';
 import { ProtectedRoute } from '../components/shared/ProtectedRoute';
 
 export function AppointmentsPage() {
@@ -93,82 +94,90 @@ export function AppointmentsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
-        <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-sm font-semibold text-brand">{p4.appointments.eyebrow}</p>
-            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-ink">
-              {p4.appointments.title}
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm text-ink-muted">{p4.appointments.subtitle}</p>
-          </div>
-          <AppLink to="/doctors" variant="primary" size="md">
-            <Stethoscope className="h-4 w-4" aria-hidden="true" />
-            <span>{p4.appointments.findDoctorsCta}</span>
-          </AppLink>
-        </header>
+      <div className="bg-canvas pb-14">
+        <PageHeader
+          variant="crimson"
+          maxWidth="max-w-6xl"
+          icon={<Calendar className="h-5 w-5" aria-hidden="true" />}
+          kicker={p4.appointments.eyebrow}
+          title={p4.appointments.title}
+          description={p4.appointments.subtitle}
+          actions={
+            <AppLink
+              to="/doctors"
+              size="md"
+              className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
+            >
+              <Stethoscope className="h-4 w-4" aria-hidden="true" />
+              <span>{p4.appointments.findDoctorsCta}</span>
+            </AppLink>
+          }
+        />
 
-        {schemaPending ? (
-          <div role="status" className="mt-6 rounded-xl border border-brand/30 bg-brand-soft p-4 text-sm text-ink">
-            {p4.directory.schemaPendingNotice}
-          </div>
-        ) : null}
+        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
+          {schemaPending ? (
+            <div role="status" className="mb-6 rounded-2xl border border-brand/30 bg-brand-soft p-4 text-sm text-ink shadow-[var(--cc-shadow-sm)]">
+              {p4.directory.schemaPendingNotice}
+            </div>
+          ) : null}
 
-        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <section className="lg:col-span-8">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex rounded-lg border border-border-strong bg-surface p-1" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === 'upcoming'}
-                  onClick={() => setTab('upcoming')}
-                  className={`min-h-9 rounded-md px-4 text-sm font-medium cursor-pointer cc-transition ${
-                    tab === 'upcoming' ? 'bg-brand text-on-brand' : 'text-ink-secondary'
-                  }`}
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <section className="lg:col-span-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex rounded-full border border-border bg-surface p-1 shadow-[var(--cc-shadow-sm)]" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === 'upcoming'}
+                    onClick={() => setTab('upcoming')}
+                    className={`min-h-9 rounded-full px-4 text-sm font-semibold cursor-pointer cc-transition ${
+                      tab === 'upcoming' ? 'bg-brand text-on-brand shadow-xs' : 'text-ink-secondary hover:text-ink'
+                    }`}
+                  >
+                    {p4.appointments.upcomingTab}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === 'past'}
+                    onClick={() => setTab('past')}
+                    className={`min-h-9 rounded-full px-4 text-sm font-semibold cursor-pointer cc-transition ${
+                      tab === 'past' ? 'bg-brand text-on-brand shadow-xs' : 'text-ink-secondary hover:text-ink'
+                    }`}
+                  >
+                    {p4.appointments.pastTab}
+                  </button>
+                </div>
+
+                <select
+                  aria-label={p4.appointments.statusFilterLabel}
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as '' | AppointmentStatus)}
+                  className="min-h-10 rounded-xl border border-border-strong bg-surface px-3 text-sm text-ink"
                 >
-                  {p4.appointments.upcomingTab}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === 'past'}
-                  onClick={() => setTab('past')}
-                  className={`min-h-9 rounded-md px-4 text-sm font-medium cursor-pointer cc-transition ${
-                    tab === 'past' ? 'bg-brand text-on-brand' : 'text-ink-secondary'
-                  }`}
-                >
-                  {p4.appointments.pastTab}
-                </button>
+                  <option value="">{p4.appointments.allStatuses}</option>
+                  {(['pending', 'confirmed', 'rescheduled', 'completed', 'cancelled', 'rejected'] as const).map(
+                    (s) => (
+                      <option key={s} value={s}>
+                        {p4.appointments.statusLabels[s]}
+                      </option>
+                    )
+                  )}
+                </select>
               </div>
 
-              <select
-                aria-label={p4.appointments.statusFilterLabel}
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as '' | AppointmentStatus)}
-                className="min-h-10 rounded-lg border border-border-strong bg-surface px-3 text-sm text-ink"
-              >
-                <option value="">{p4.appointments.allStatuses}</option>
-                {(['pending', 'confirmed', 'rescheduled', 'completed', 'cancelled', 'rejected'] as const).map(
-                  (s) => (
-                    <option key={s} value={s}>
-                      {p4.appointments.statusLabels[s]}
-                    </option>
-                  )
-                )}
-              </select>
-            </div>
-
-            <div className="mt-5">
-              {loading ? (
-                <LoadingState label="Loading appointments..." />
-              ) : filtered.length === 0 ? (
-                <div className="rounded-xl border border-border bg-surface p-8 text-center">
-                  <Calendar className="mx-auto h-7 w-7 text-ink-muted" aria-hidden="true" />
-                  <h2 className="mt-3 text-lg font-semibold text-ink">{p4.appointments.emptyTitle}</h2>
-                  <p className="mt-1.5 text-sm text-ink-muted">{p4.appointments.emptyBody}</p>
-                </div>
-              ) : (
+              <div className="mt-5">
+                {loading ? (
+                  <LoadingState label="Loading appointments..." />
+                ) : filtered.length === 0 ? (
+                  <div className="rounded-2xl border border-border bg-surface p-8 text-center shadow-[var(--cc-shadow-sm)]">
+                    <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                      <Calendar className="h-6 w-6" aria-hidden="true" />
+                    </span>
+                    <h2 className="mt-4 text-lg font-semibold text-ink">{p4.appointments.emptyTitle}</h2>
+                    <p className="mt-1.5 text-sm text-ink-muted">{p4.appointments.emptyBody}</p>
+                  </div>
+                ) : (
                 <div className="space-y-4">
                   {filtered.map((appt) => {
                     const isDoctorActor = user?.id === appt.doctor_id;
@@ -180,7 +189,7 @@ export function AppointmentsPage() {
                     return (
                       <article
                         key={appt.id}
-                        className="rounded-xl border border-border bg-surface p-5"
+                        className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--cc-shadow-sm)] hover:border-brand/35 hover:shadow-[var(--cc-shadow-md)] cc-transition"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
@@ -257,7 +266,7 @@ export function AppointmentsPage() {
 
           {/* Notifications Panel */}
           <aside className="lg:col-span-4">
-            <div className="rounded-xl border border-border bg-surface p-5">
+            <div className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--cc-shadow-sm)]">
               <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
                 <Bell className="h-4 w-4 text-brand" aria-hidden="true" />
                 <span>{p4.appointments.notificationsHeading}</span>
@@ -340,6 +349,7 @@ export function AppointmentsPage() {
             </Button>
           </div>
         </AccessibleModal>
+        </div>
       </div>
     </ProtectedRoute>
   );

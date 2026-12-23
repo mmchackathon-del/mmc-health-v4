@@ -7,9 +7,11 @@ import {
   Calendar,
   FileText,
   HelpCircle,
+  LayoutGrid,
   Megaphone,
   PhoneCall,
   Pill,
+  ShieldAlert,
   Sparkles,
   Stethoscope,
 } from 'lucide-react';
@@ -39,6 +41,7 @@ const QUICK_ACCESS_ICONS = {
 
 export function HomePage() {
   const { t, p6, language } = useApp();
+  const isNe = language === 'ne';
   const faqPreview = t.faqSection.items.slice(0, 4);
   const [liveStats, setLiveStats] = useState<PublicPlatformStats | null>(null);
   const [announcements, setAnnouncements] = useState<PlatformAnnouncementRecord[]>([]);
@@ -58,44 +61,64 @@ export function HomePage() {
 
   return (
     <div className="bg-canvas text-ink">
-      {/* 1. Hero Section — Healthcare Editorial Split (70/20/10 balance) */}
-      <section className="border-b border-border bg-surface-subtle/75">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-8 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-16">
-          <div className="flex flex-col justify-center rounded-2xl border border-border bg-surface p-6 shadow-xs sm:p-8 lg:col-span-6">
-            <p className="text-sm font-semibold text-accent-text">{t.hero.eyebrow}</p>
-            <h1 className="mt-3 max-w-xl font-display text-[clamp(1.9rem,3.1vw,2.85rem)] font-bold leading-[1.14] tracking-tight text-ink">
+      {/* 1. Flagship Crimson Healthcare Hero */}
+      <section className="border-b border-brand-strong/20 bg-gradient-to-br from-brand-strong via-brand to-emergency text-on-brand">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-8 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-16">
+          <div className="flex flex-col justify-center lg:col-span-6">
+            <p className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold tracking-wide text-on-brand">
+              <span className="h-2 w-2 rounded-full bg-emerald-300" aria-hidden="true" />
+              <span>{t.hero.eyebrow}</span>
+            </p>
+            <h1 className="mt-4 max-w-xl font-display text-[clamp(2rem,3.4vw,3.05rem)] font-bold leading-[1.12] tracking-tight text-on-brand">
               {t.hero.heading}
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-secondary">
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-on-brand/90">
               {t.hero.description}
             </p>
 
-            {/* Primary action hierarchy: one dominant CTA + calm secondary actions */}
+            {/* Clear action hierarchy on rich crimson */}
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <AppLink to="/hospitals" variant="primary" size="lg">
+              <AppLink
+                to="/hospitals"
+                className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-6 py-3 text-base font-bold text-brand-strong shadow-[var(--cc-shadow-md)] hover:bg-brand-soft cc-transition"
+              >
                 <span>{t.hero.primaryCta}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </AppLink>
-              <AppLink to="/doctors" variant="outline" size="lg">
-                {t.hero.secondaryCta}
+              <AppLink
+                to="/doctors"
+                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/35 bg-white/10 px-5 py-3 text-sm font-semibold text-on-brand hover:bg-white/20 cc-transition"
+              >
+                <Stethoscope className="h-4 w-4" aria-hidden="true" />
+                <span>{t.hero.secondaryCta}</span>
               </AppLink>
-              <AppLink to="/emergency" variant="emergency" size="lg">
-                <PhoneCall className="h-4 w-4" aria-hidden="true" />
+              <AppLink
+                to="/emergency"
+                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/35 bg-black/20 px-5 py-3 text-sm font-semibold text-on-brand hover:bg-black/30 cc-transition"
+              >
+                <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                 <span>{t.hero.emergencyCta}</span>
               </AppLink>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium text-ink-secondary">
+            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium text-on-brand/90">
+              <AppLink
+                to="/services"
+                className="inline-flex min-h-10 items-center gap-1.5 underline decoration-white/40 underline-offset-4 hover:text-white hover:decoration-white"
+              >
+                <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+                <span>{isNe ? 'सबै सेवाहरू हेर्नुहोस्' : 'Explore All Services'}</span>
+              </AppLink>
               <AppLink
                 to="/appointments"
-                className="inline-flex min-h-10 items-center gap-1.5 underline decoration-border-strong underline-offset-4 hover:text-brand hover:decoration-brand"
+                className="inline-flex min-h-10 items-center gap-1.5 underline decoration-white/40 underline-offset-4 hover:text-white hover:decoration-white"
               >
                 <Calendar className="h-4 w-4" aria-hidden="true" />
                 <span>{t.hero.tertiaryCta}</span>
               </AppLink>
               <AppLink
                 to="/ai-assistant"
-                className="inline-flex min-h-10 items-center gap-1.5 underline decoration-border-strong underline-offset-4 hover:text-brand hover:decoration-brand"
+                className="inline-flex min-h-10 items-center gap-1.5 underline decoration-white/40 underline-offset-4 hover:text-white hover:decoration-white"
               >
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
                 <span>{t.hero.aiCta}</span>
@@ -104,33 +127,46 @@ export function HomePage() {
           </div>
 
           <div className="flex flex-col lg:col-span-6">
-            <ImageWithFallback
-              src={APP_IMAGES.heroLobby}
-              alt={t.hero.imageAlt}
-              aspectClass="aspect-[16/10] lg:flex-1 lg:aspect-auto lg:min-h-[380px]"
-              caption={t.hero.imageCaption}
-              priority
-            />
+            <div className="flex h-full flex-col rounded-2xl border border-white/20 bg-surface p-3 text-ink shadow-[var(--cc-shadow-md)]">
+              <ImageWithFallback
+                src={APP_IMAGES.heroLobby}
+                alt={t.hero.imageAlt}
+                aspectClass="aspect-[16/10] lg:flex-1 lg:aspect-auto lg:min-h-[340px]"
+                priority
+              />
+              <p className="mt-2.5 px-1 text-xs font-medium text-ink-muted">
+                {t.hero.imageCaption}
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Quick Access Shortcuts — Priority Triage Row + Structured Service Grid */}
+      {/* 2. Quick Access Shortcuts — Priority Triage Row + Clean Elevated Service Cards */}
       <section aria-labelledby="quick-access-heading" className="border-b border-border bg-canvas">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wide text-brand">
-              {t.hero.eyebrow}
-            </p>
-            <h2
-              id="quick-access-heading"
-              className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold tracking-wide text-brand">{t.hero.eyebrow}</p>
+              <h2
+                id="quick-access-heading"
+                className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+              >
+                {t.quickAccess.heading}
+              </h2>
+              <p className="mt-2 text-base leading-relaxed text-ink-muted">
+                {t.quickAccess.description}
+              </p>
+            </div>
+            <AppLink
+              to="/services"
+              variant="outline"
+              size="sm"
+              className="rounded-full"
             >
-              {t.quickAccess.heading}
-            </h2>
-            <p className="mt-2.5 text-base leading-relaxed text-ink-muted">
-              {t.quickAccess.description}
-            </p>
+              <LayoutGrid className="h-4 w-4 text-brand" aria-hidden="true" />
+              <span>{isNe ? 'पूर्ण सेवा केन्द्र' : 'All Services Hub'}</span>
+            </AppLink>
           </div>
 
           {/* Priority Top Row: Emergency 102 + Hospital Discovery */}
@@ -143,16 +179,16 @@ export function HomePage() {
                 <AppLink
                   key={item.id}
                   to={item.route}
-                  className={`group flex min-h-28 flex-col justify-between rounded-xl border p-6 cc-transition ${
+                  className={`group flex min-h-28 flex-col justify-between rounded-2xl border p-6 shadow-[var(--cc-shadow-sm)] cc-transition hover:-translate-y-0.5 ${
                     isEmergency
-                      ? 'border-emergency/45 bg-emergency-soft/80 hover:border-emergency'
-                      : 'border-brand/35 bg-brand-soft/70 hover:border-brand'
+                      ? 'border-emergency/40 bg-emergency-soft/85 hover:border-emergency'
+                      : 'border-brand/30 bg-surface hover:border-brand'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-3.5">
                       <span
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
                           isEmergency
                             ? 'bg-emergency text-on-emergency'
                             : 'bg-brand text-on-brand'
@@ -163,7 +199,7 @@ export function HomePage() {
                       <div>
                         <span
                           className={`text-lg font-bold ${
-                            isEmergency ? 'text-emergency' : 'text-brand-strong'
+                            isEmergency ? 'text-emergency' : 'text-ink group-hover:text-brand'
                           }`}
                         >
                           {item.title}
@@ -179,7 +215,13 @@ export function HomePage() {
                     />
                   </div>
                   <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs font-semibold">
-                    <span className={isEmergency ? 'text-emergency' : 'text-brand-strong'}>
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 ${
+                        isEmergency
+                          ? 'bg-emergency text-on-emergency'
+                          : 'bg-success-soft text-success'
+                      }`}
+                    >
                       {item.statusLabel}
                     </span>
                     <span className="text-ink-muted">→</span>
@@ -199,14 +241,14 @@ export function HomePage() {
                 <AppLink
                   key={item.id}
                   to={item.route}
-                  className="group flex min-h-24 flex-col justify-between rounded-xl border border-border bg-surface p-5 hover:border-border-strong hover:bg-surface-subtle/60 cc-transition"
+                  className="group flex min-h-24 flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-[var(--cc-shadow-sm)] hover:-translate-y-0.5 hover:border-brand/40 cc-transition"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                           useAccent
-                            ? 'bg-accent-soft text-accent-text'
+                            ? 'bg-teal-soft text-teal'
                             : 'bg-brand-soft text-brand'
                         }`}
                       >
@@ -223,9 +265,7 @@ export function HomePage() {
                   </div>
                   <div className="mt-3 flex items-baseline justify-between gap-3 text-xs">
                     <span className="text-ink-muted">{item.description}</span>
-                    <span className={`shrink-0 font-semibold ${useAccent ? 'text-accent-text' : 'text-teal'}`}>
-                      {item.statusLabel}
-                    </span>
+                    <span className="shrink-0 font-semibold text-success">{item.statusLabel}</span>
                   </div>
                 </AppLink>
               );
@@ -234,7 +274,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 3. Healthcare Services — Editorial Numbered Rows (No card-soup) */}
+      {/* 3. Healthcare Services — Editorial Numbered Rows with Direct Link to Dedicated Services Hub */}
       <section aria-labelledby="services-heading" className="border-b border-border bg-surface">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -251,21 +291,23 @@ export function HomePage() {
             </div>
             <AppLink
               to="/services"
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
+              variant="primary"
+              size="sm"
+              className="rounded-full"
             >
               <span>{t.servicesSection.viewAllLink}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </AppLink>
           </div>
 
-          <div className="mt-10 divide-y divide-border border-y border-border">
+          <div className="mt-10 divide-y divide-border rounded-2xl border border-border bg-canvas/40">
             {t.servicesSection.items.map((service) => (
               <AppLink
                 key={service.id}
                 to={service.route}
-                className="group grid grid-cols-1 gap-2 py-5 sm:grid-cols-12 sm:items-baseline sm:gap-6 hover:bg-surface-subtle/50 sm:px-3"
+                className="group grid grid-cols-1 gap-2 px-4 py-5 sm:grid-cols-12 sm:items-baseline sm:gap-6 sm:px-6 hover:bg-surface cc-transition"
               >
-                <span className="font-display text-sm font-semibold text-brand tabular-nums sm:col-span-1">
+                <span className="font-display text-sm font-bold text-brand tabular-nums sm:col-span-1">
                   {service.number}
                 </span>
                 <span className="text-base font-semibold text-ink group-hover:text-brand sm:col-span-3">
@@ -274,7 +316,7 @@ export function HomePage() {
                 <span className="text-sm leading-relaxed text-ink-muted sm:col-span-6">
                   {service.description}
                 </span>
-                <span className="text-xs font-medium text-ink-muted sm:col-span-2 sm:text-right">
+                <span className="text-xs font-semibold text-success sm:col-span-2 sm:text-right">
                   {service.availabilityLabel}
                 </span>
               </AppLink>
@@ -283,7 +325,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 4. Platform Statistics (Honest New-Platform State — Zero Invented Numbers) */}
+      {/* 4. Platform Statistics */}
       <section aria-labelledby="stats-heading" className="border-b border-border bg-canvas">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
@@ -298,13 +340,13 @@ export function HomePage() {
                 {t.stats.description}
               </p>
             </div>
-            <p className="inline-flex items-center gap-2 text-sm font-medium text-teal">
-              <Activity className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="inline-flex items-center gap-2 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">
+              <Activity className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t.stats.phaseLabel}</span>
             </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {t.stats.metrics.map((metric) => {
               const liveVal =
                 metric.id === 'stat-patients'
@@ -319,13 +361,16 @@ export function HomePage() {
                           ? 'Active'
                           : undefined;
               return (
-                <div key={metric.id} className="flex flex-col justify-between bg-surface p-5">
+                <div
+                  key={metric.id}
+                  className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-[var(--cc-shadow-sm)]"
+                >
                   <p className="text-sm font-medium text-ink-secondary">{metric.label}</p>
-                  <p className="mt-3 font-display text-2xl font-semibold text-ink tabular-nums">
+                  <p className="mt-3 font-display text-2xl font-bold text-ink tabular-nums">
                     {liveVal !== undefined ? liveVal : '—'}
                   </p>
                   <div className="mt-3 space-y-1">
-                    <p className="text-xs font-medium text-brand">{metric.stateLabel}</p>
+                    <p className="text-xs font-semibold text-brand">{metric.stateLabel}</p>
                     <p className="text-xs leading-relaxed text-ink-muted">{metric.description}</p>
                   </div>
                 </div>
@@ -402,13 +447,16 @@ export function HomePage() {
             </AppLink>
           </div>
 
-          <ol className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
+          <ol className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
             {t.howItWorks.steps.map((step) => (
-              <li key={step.number} className="border-t border-border-strong pt-5">
-                <span className="font-display text-sm font-semibold text-teal tabular-nums">
+              <li
+                key={step.number}
+                className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)]"
+              >
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft font-display text-sm font-bold text-brand tabular-nums">
                   {step.number}
                 </span>
-                <h3 className="mt-2 text-lg font-semibold text-ink">{step.title}</h3>
+                <h3 className="mt-4 text-lg font-semibold text-ink">{step.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-muted">{step.description}</p>
               </li>
             ))}
@@ -423,9 +471,12 @@ export function HomePage() {
             </div>
             <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {t.whySwasthyaSetu.points.map((point) => (
-                <div key={point.title} className="space-y-1.5">
+                <div
+                  key={point.title}
+                  className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--cc-shadow-sm)]"
+                >
                   <h3 className="text-base font-semibold text-ink">{point.title}</h3>
-                  <p className="text-sm leading-relaxed text-ink-muted">{point.description}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">{point.description}</p>
                 </div>
               ))}
             </div>
@@ -443,10 +494,10 @@ export function HomePage() {
               aspectClass="aspect-[4/3]"
             />
           </div>
-          <div className="order-1 rounded-2xl border border-border bg-accent-soft/35 p-6 sm:p-8 lg:order-2 lg:col-span-6">
+          <div className="order-1 rounded-2xl border border-brand/20 bg-brand-soft/35 p-6 shadow-[var(--cc-shadow-sm)] sm:p-8 lg:order-2 lg:col-span-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-accent-text">{p6.navLabel}</p>
+                <p className="text-sm font-semibold text-brand">{p6.navLabel}</p>
                 <h2
                   id="maternal-heading"
                   className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
@@ -463,7 +514,7 @@ export function HomePage() {
               {t.maternalSection.details}
             </p>
             <div className="mt-6">
-              <AppLink to="/maternal-care" variant="secondary" size="md">
+              <AppLink to="/maternal-care" variant="primary" size="md">
                 <span>{t.maternalSection.cta}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </AppLink>
@@ -472,7 +523,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 8. Platform Updates & Announcements (Honest Empty State — No Fictional News) */}
+      {/* 8. Platform Updates & Announcements */}
       <section aria-labelledby="announcements-heading" className="border-b border-border bg-canvas">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
@@ -513,7 +564,7 @@ export function HomePage() {
                   {announcements.map((item) => (
                     <article
                       key={item.id}
-                      className="rounded-xl border border-border bg-surface p-5"
+                      className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--cc-shadow-sm)]"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
                         <span className="font-semibold uppercase text-brand">{item.category}</span>
@@ -560,14 +611,14 @@ export function HomePage() {
             />
           </div>
 
-          <div className="divide-y divide-border border-y border-border lg:col-span-7 lg:mt-2">
+          <div className="divide-y divide-border rounded-2xl border border-border bg-canvas/40 lg:col-span-7 lg:mt-2">
             {t.educationSection.topics.map((item) => (
               <AppLink
                 key={item.id}
                 to={item.route}
-                className="group block py-6 hover:bg-surface-subtle/50 sm:px-3"
+                className="group block p-6 hover:bg-surface cc-transition"
               >
-                <p className="text-xs font-medium text-teal">{item.topic}</p>
+                <p className="text-xs font-semibold text-teal">{item.topic}</p>
                 <div className="mt-1.5 flex items-start justify-between gap-4">
                   <h3 className="text-lg font-semibold text-ink group-hover:text-brand">
                     {item.title}
@@ -611,7 +662,7 @@ export function HomePage() {
             <FaqAccordion items={faqPreview} />
           </div>
 
-          <div className="flex flex-col justify-between rounded-xl border border-border bg-surface p-6 sm:p-8 lg:col-span-5">
+          <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 shadow-[var(--cc-shadow-sm)] sm:p-8 lg:col-span-5">
             <div>
               <h2 className="font-display text-2xl font-bold tracking-tight text-ink">
                 {t.contactPage.homeHeading}
