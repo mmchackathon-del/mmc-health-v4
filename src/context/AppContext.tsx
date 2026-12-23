@@ -46,6 +46,7 @@ export interface ToastItem {
 
 interface AppContextValue {
   currentPath: string;
+  currentSearch: string;
   navigate: (to: string, options?: { replace?: boolean }) => void;
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
@@ -84,6 +85,9 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [currentPath, setCurrentPath] = useState<string>(() =>
     typeof window !== 'undefined' ? normalizePath(window.location.pathname) : '/'
+  );
+  const [currentSearch, setCurrentSearch] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.search : ''
   );
   const [theme, setThemeState] = useState<ThemeMode>(() => readStoredTheme());
   const [accentColor, setAccentColorState] = useState<AccentColor>(() => readStoredAccent());
@@ -134,22 +138,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const handlePopState = () => {
       setCurrentPath(normalizePath(window.location.pathname));
+      setCurrentSearch(window.location.search);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const navigate = useCallback((to: string, options?: { replace?: boolean }) => {
-    const target = normalizePath(to);
-    if (typeof window !== 'undefined') {
-      if (window.location.pathname !== target) {
-        if (options?.replace) {
-          window.history.replaceState({}, '', target);
-        } else {
-          window.history.pushState({}, '', target);
-        }
+    if (typeof window === 'undefined') return;
+    const raw = (to ?? '').trim() || '/';
+    let nextPathname = '/';
+    let nextSearch = '';
+    let nextHash = '';
+    try {
+      const parsed = new URL(raw, window.location.origin);
+      // Reject external origins to prevent open redirects
+      if (parsed.origin !== window.location.origin) {
+        return;
       }
-      setCurrentPath(target);
+      nextPathname = normalizePath(parsed.pathname);
+      nextSearch = parsed.search;
+      nextHash = parsed.hash;
+    } catch {
+      nextPathname = normalizePath(raw);
+    }
+
+    const nextFull = `${nextPathname}${nextSearch}${nextHash}`;
+    const currentFull = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const pathChanged = window.location.pathname !== nextPathname;
+
+    if (currentFull !== nextFull) {
+      if (options?.replace) {
+        window.history.replaceState({}, '', nextFull);
+      } else {
+        window.history.pushState({}, '', nextFull);
+      }
+    }
+    setCurrentPath(nextPathname);
+    setCurrentSearch(nextSearch);
+    if (pathChanged) {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, []);
@@ -206,6 +233,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AppContextValue>(
     () => ({
       currentPath,
+      currentSearch,
       navigate,
       theme,
       setTheme,
@@ -240,6 +268,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       currentPath,
+      currentSearch,
       navigate,
       theme,
       setTheme,

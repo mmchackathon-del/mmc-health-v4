@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import {
+  ArrowDown,
   ArrowLeft,
   Check,
   CheckCheck,
@@ -54,7 +55,7 @@ import { EmptyState, LoadingState } from '../components/ui/Feedback';
 import { VoiceRecorder } from '../components/chat/VoiceRecorder';
 
 export function MessagesPage() {
-  const { p7, navigate, pushToast } = useApp();
+  const { p7, currentSearch, navigate, pushToast } = useApp();
   const { user, configured } = useAuth();
   const { startCall, callBusy } = useCall();
 
@@ -79,26 +80,73 @@ export function MessagesPage() {
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
   const [mediaLinks, setMediaLinks] = useState<Record<string, string>>({});
+  const [unreadBelowCount, setUnreadBelowCount] = useState(0);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const userConvsChanRef = useRef<RealtimeChannel | null>(null);
   const selectedConvIdRef = useRef<string | null>(selectedConvId);
   const typingTimeoutRef = useRef<number | null>(null);
+  const messagesScrollRef = useRef<HTMLDivElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const isNearBottomRef = useRef<boolean>(true);
+  const forceScrollRef = useRef<boolean>(true);
+  const prevMsgCountRef = useRef<number>(0);
+
+  // Sync selectedConvId whenever ?c= changes (e.g., clicking a notification while already on /messages)
+  useEffect(() => {
+    const urlConvId = new URLSearchParams(currentSearch).get('c');
+    setSelectedConvId((prev) => (prev === urlConvId ? prev : urlConvId));
+  }, [currentSearch]);
 
   useEffect(() => {
     selectedConvIdRef.current = selectedConvId;
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      if (selectedConvId) {
-        url.searchParams.set('c', selectedConvId);
-      } else {
-        url.searchParams.delete('c');
-      }
-      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
-    }
   }, [selectedConvId]);
+
+  const selectConversation = useCallback(
+    (convId: string | null) => {
+      setSelectedConvId(convId);
+      setShowInfo(false);
+      setUnreadBelowCount(0);
+      forceScrollRef.current = true;
+      isNearBottomRef.current = true;
+      navigate(convId ? `/messages?c=${encodeURIComponent(convId)}` : '/messages', {
+        replace: true,
+      });
+    },
+    [navigate]
+  );
+
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const el = messagesScrollRef.current;
+    if (el) {
+      el.scrollTo({
+        top: el.scrollHeight,
+        behavior: reduceMotion ? 'auto' : behavior,
+      });
+    } else {
+      messagesEndRef.current?.scrollIntoView({
+        behavior: reduceMotion ? 'auto' : behavior,
+        block: 'end',
+      });
+    }
+    isNearBottomRef.current = true;
+    setUnreadBelowCount(0);
+  }, []);
+
+  const handleMessagesScroll = useCallback(() => {
+    const el = messagesScrollRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceFromBottom < 120;
+    isNearBottomRef.current = nearBottom;
+    if (nearBottom) {
+      setUnreadBelowCount(0);
+    }
+  }, []);
 
   const selectedConv = useMemo(
     () => conversations.find((c) => c.id === selectedConvId) ?? null,
@@ -194,6 +242,11 @@ export function MessagesPage() {
 
     let cancelled = false;
     setMessagesLoading(true);
+    setUnreadBelowCount(0);
+    forceScrollRef.current = true;
+    isNearBottomRef.current = true;
+    prevMsgCountRef.current = 0;
+
     void fetchConversationMessages(selectedConvId).then((res) => {
       if (cancelled) return;
       if (res.ok && res.data) {
@@ -210,8 +263,13 @@ export function MessagesPage() {
     channelRef.current = subscribeToConversation(selectedConvId, user.id, {
       onMessage: (msg) => {
         setMessages((prev) => mergeMessagesIdempotently(prev, [msg]));
-        if (msg.sender_id !== user.id) {
+        if (msg.sender_id === user.id) {
+          forceScrollRef.current = true;
+        } else {
           void markConversationRead(selectedConvId, user.id);
+          if (!isNearBottomRef.current) {
+            setUnreadBelowCount((c) => c + 1);
+          }
         }
       },
       onMessageUpdate: (msg) => {
@@ -233,8 +291,20 @@ export function MessagesPage() {
   }, [user, configured, selectedConvId]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages.length]);
+    const prevCount = prevMsgCountRef.current;
+    prevMsgCountRef.current = messages.length;
+    if (messages.length === 0) return;
+
+    if (forceScrollRef.current) {
+      forceScrollRef.current = false;
+      requestAnimationFrame(() => scrollToBottom('auto'));
+      return;
+    }
+
+    if (messages.length > prevCount && isNearBottomRef.current) {
+      requestAnimationFrame(() => scrollToBottom('smooth'));
+    }
+  }, [messages.length, scrollToBottom]);
 
   const emitTyping = (isTyping: boolean) => {
     if (!channelRef.current || !user) return;
@@ -275,6 +345,7 @@ export function MessagesPage() {
       pushToast({ title: res.error ?? 'Message failed to send.', tone: 'error' });
       return;
     }
+    forceScrollRef.current = true;
     setMessages((prev) => mergeMessagesIdempotently(prev, [res.data!]));
   };
 
@@ -306,6 +377,7 @@ export function MessagesPage() {
       return;
     }
     setShowVoiceRecorder(false);
+    forceScrollRef.current = true;
     setMessages((prev) => mergeMessagesIdempotently(prev, [res.data!]));
   };
 
@@ -326,82 +398,84 @@ export function MessagesPage() {
   // Unauthenticated gate
   if (!user) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-        <header className="mb-6">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            {p7.pageTitle}
-          </h1>
-          <p className="mt-2 max-w-2xl text-base text-ink-secondary">{p7.pageSubtitle}</p>
-        </header>
+      <div className="h-full overflow-y-auto">
+        <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+          <header className="mb-6">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+              {p7.pageTitle}
+            </h1>
+            <p className="mt-2 max-w-2xl text-base text-ink-secondary">{p7.pageSubtitle}</p>
+          </header>
 
-        <section className="mb-6 flex flex-col gap-3 rounded-xl border border-emergency/30 bg-emergency-soft p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-2.5">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-emergency" aria-hidden="true" />
-            <div>
-              <h2 className="text-sm font-semibold text-emergency">{p7.emergencyNoticeTitle}</h2>
-              <p className="mt-0.5 text-sm text-ink">{p7.emergencyNoticeBody}</p>
+          <section className="mb-6 flex flex-col gap-3 rounded-xl border border-emergency/30 bg-emergency-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-emergency" aria-hidden="true" />
+              <div>
+                <h2 className="text-sm font-semibold text-emergency">{p7.emergencyNoticeTitle}</h2>
+                <p className="mt-0.5 text-sm text-ink">{p7.emergencyNoticeBody}</p>
+              </div>
             </div>
-          </div>
-          <AppLink to="/emergency" variant="emergency" size="sm">
-            <PhoneCall className="h-4 w-4" aria-hidden="true" />
-            {p7.emergencyCta}
-          </AppLink>
-        </section>
+            <AppLink to="/emergency" variant="emergency" size="sm">
+              <PhoneCall className="h-4 w-4" aria-hidden="true" />
+              {p7.emergencyCta}
+            </AppLink>
+          </section>
 
-        <EmptyState
-          icon={<Lock className="h-5 w-5" aria-hidden="true" />}
-          title={p7.signInTitle}
-          description={p7.signInBody}
-          action={
-            <div className="flex flex-wrap gap-3">
-              <AppLink to="/signin" variant="primary" size="md">
-                {p7.signInCta}
-              </AppLink>
-              <AppLink to="/register" variant="outline" size="md">
-                {p7.registerCta}
-              </AppLink>
-            </div>
-          }
-        />
+          <EmptyState
+            icon={<Lock className="h-5 w-5" aria-hidden="true" />}
+            title={p7.signInTitle}
+            description={p7.signInBody}
+            action={
+              <div className="flex flex-wrap gap-3">
+                <AppLink to="/signin" variant="primary" size="md">
+                  {p7.signInCta}
+                </AppLink>
+                <AppLink to="/register" variant="outline" size="md">
+                  {p7.registerCta}
+                </AppLink>
+              </div>
+            }
+          />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col overflow-hidden px-3 py-3 sm:px-6 sm:py-4 lg:px-8">
       {/* Compact Emergency Notice Strip */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emergency/30 bg-emergency-soft px-4 py-2.5 text-xs sm:text-sm">
-        <span className="flex items-center gap-2 font-medium text-ink">
+      <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-emergency/30 bg-emergency-soft px-3.5 py-2 text-xs sm:px-4 sm:text-sm">
+        <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
           <ShieldAlert className="h-4 w-4 shrink-0 text-emergency" aria-hidden="true" />
-          <span>{p7.emergencyNoticeTitle} · {p7.noRecordingNotice}</span>
+          <span className="truncate">{p7.emergencyNoticeTitle} · {p7.noRecordingNotice}</span>
         </span>
-        <AppLink to="/emergency" className="font-semibold text-emergency hover:underline">
+        <AppLink to="/emergency" className="shrink-0 font-semibold text-emergency hover:underline">
           {p7.emergencyCta}
         </AppLink>
       </div>
 
       {!configured && (
-        <div className="mb-4 rounded-xl border border-border bg-surface-subtle p-4 text-sm text-ink-secondary">
+        <div className="mb-3 shrink-0 rounded-xl border border-border bg-surface-subtle p-3 text-sm text-ink-secondary">
           {p7.notConfiguredBody}
         </div>
       )}
 
       {schemaPending && (
-        <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
+        <div className="mb-3 shrink-0 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
           <h2 className="text-sm font-semibold text-ink">{p7.schemaPendingTitle}</h2>
           <p className="mt-1 text-sm text-ink-secondary">{p7.schemaPendingBody}</p>
         </div>
       )}
 
-      {/* Main Split-Pane Workspace (full-screen mobile conversation when selected) */}
-      <div className="grid min-h-[580px] overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-[340px_1fr]">
+      {/* Main Split-Pane Workspace (viewport-locked, independently scrollable panes) */}
+      <div className="grid min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-[340px_1fr]">
         {/* Left Sidebar: Conversations / Call History */}
         <aside
-          className={`flex flex-col border-b border-border lg:border-b-0 lg:border-r ${
+          className={`min-h-0 min-w-0 flex-col overflow-hidden border-b border-border lg:border-b-0 lg:border-r ${
             selectedConvId ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          <div className="border-b border-border p-4">
+          <div className="shrink-0 border-b border-border p-4">
             <h1 className="font-display text-xl font-bold text-ink">{p7.navLabel}</h1>
             <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-lg bg-surface-subtle p-1">
               <button
@@ -445,7 +519,7 @@ export function MessagesPage() {
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-2">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
             {loading ? (
               <div className="p-4">
                 <LoadingState label="Loading..." />
@@ -478,10 +552,7 @@ export function MessagesPage() {
                       <li key={conv.id}>
                         <button
                           type="button"
-                          onClick={() => {
-                            setSelectedConvId(conv.id);
-                            setShowInfo(false);
-                          }}
+                          onClick={() => selectConversation(conv.id)}
                           className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left cursor-pointer cc-transition ${
                             active ? 'bg-brand-soft' : 'hover:bg-surface-subtle'
                           }`}
@@ -581,10 +652,10 @@ export function MessagesPage() {
 
         {/* Right Active Conversation Panel */}
         <section
-          className={`flex flex-col ${selectedConvId ? 'flex' : 'hidden lg:flex'}`}
+          className={`min-h-0 min-w-0 flex-col overflow-hidden ${selectedConvId ? 'flex' : 'hidden lg:flex'}`}
         >
           {!selectedConv ? (
-            <div className="flex flex-1 items-center justify-center p-8 text-center">
+            <div className="flex min-h-0 flex-1 items-center justify-center p-8 text-center">
               <div className="max-w-sm">
                 <MessageSquare className="mx-auto h-10 w-10 text-brand" aria-hidden="true" />
                 <h2 className="mt-3 text-lg font-semibold text-ink">
@@ -596,11 +667,11 @@ export function MessagesPage() {
           ) : (
             <>
               {/* Chat Header with Clear Audio & Video Call Buttons */}
-              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-3 sm:px-5">
+              <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-3 sm:px-5">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setSelectedConvId(null)}
+                    onClick={() => selectConversation(null)}
                     aria-label={p7.chat.backToList}
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-ink hover:bg-surface-subtle lg:hidden cursor-pointer"
                   >
@@ -681,7 +752,7 @@ export function MessagesPage() {
 
               {/* Conversation Info Drawer */}
               {showInfo && (
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-subtle px-4 py-3 text-xs">
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-subtle px-4 py-3 text-xs">
                   <div>
                     <p className="font-semibold text-ink">{p7.chat.infoHeading}</p>
                     <p className="mt-0.5 text-ink-muted">{p7.chat.encryptionNote}</p>
@@ -708,8 +779,13 @@ export function MessagesPage() {
                 </div>
               )}
 
-              {/* Messages List */}
-              <div className="flex-1 space-y-3 overflow-y-auto bg-canvas/50 p-4 sm:p-5">
+              {/* Messages List (independently scrollable with new-message indicator) */}
+              <div className="relative min-h-0 flex-1 overflow-hidden">
+                <div
+                  ref={messagesScrollRef}
+                  onScroll={handleMessagesScroll}
+                  className="h-full space-y-3 overflow-y-auto overscroll-contain bg-canvas/50 p-4 sm:p-5"
+                >
                 {messagesLoading ? (
                   <LoadingState label="Loading messages..." />
                 ) : messages.length === 0 ? (
@@ -827,11 +903,28 @@ export function MessagesPage() {
                     );
                   })
                 )}
-                <div ref={messagesEndRef} />
+                  <div ref={messagesEndRef} />
+                </div>
+
+                {unreadBelowCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => scrollToBottom('smooth')}
+                    aria-label={p7.chat.scrollToBottom}
+                    className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-brand/30 bg-brand px-3.5 py-2 text-xs font-semibold text-on-brand shadow-lg hover:bg-brand-strong cursor-pointer cc-transition"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {unreadBelowCount > 1
+                        ? `${unreadBelowCount} ${p7.chat.newMessages}`
+                        : p7.chat.newMessages}
+                    </span>
+                  </button>
+                )}
               </div>
 
               {/* Composer Area */}
-              <footer className="border-t border-border bg-surface p-3 sm:p-4">
+              <footer className="shrink-0 border-t border-border bg-surface p-3 sm:p-4">
                 {showVoiceRecorder ? (
                   <VoiceRecorder
                     uploading={uploading}

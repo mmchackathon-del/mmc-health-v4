@@ -64,6 +64,8 @@ export const PHASE7_EN = {
     directChat: 'Direct patient-doctor chat',
     markCompleted: 'Mark Consultation Complete',
     viewAppointment: 'Open Appointment',
+    newMessages: 'New messages',
+    scrollToBottom: 'Jump to latest message',
   },
   voice: {
     recordTitle: 'Record Voice Message',
@@ -212,6 +214,8 @@ export const PHASE7_NE: Phase7Copy = {
     directChat: 'प्रत्यक्ष बिरामी-चिकित्सक संवाद',
     markCompleted: 'परामर्श सम्पन्न चिन्ह लगाउनुहोस्',
     viewAppointment: 'अपोइन्टमेन्ट हेर्नुहोस्',
+    newMessages: 'नयाँ सन्देशहरू',
+    scrollToBottom: 'पछिल्लो सन्देशमा जानुहोस्',
   },
   voice: {
     recordTitle: 'भ्वाइस म्यासेज रेकर्ड गर्नुहोस्',

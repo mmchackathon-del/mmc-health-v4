@@ -30,25 +30,48 @@ export function sanitizeNotificationText(raw: string | null | undefined, maxLen 
     .slice(0, maxLen);
 }
 
+export function isConversationNotification(notification: UserNotificationRecord): boolean {
+  const evt = (notification.event_type ?? '').toLowerCase();
+  return (
+    notification.category === 'message' ||
+    notification.category === 'call' ||
+    evt === 'chat_message' ||
+    evt === 'message_received' ||
+    evt === 'new_message' ||
+    evt.startsWith('incoming_') ||
+    evt.startsWith('call_')
+  );
+}
+
 /**
  * Validates and resolves a safe internal navigation route for a notification.
  * Never returns external URLs or javascript:/data: schemes.
+ * Message and call notifications ALWAYS route to /messages (never /appointments).
  */
 export function resolveNotificationRoute(notification: UserNotificationRecord): string {
+  const isConvNotice = isConversationNotification(notification);
   const candidate = notification.related_route?.trim();
+
   if (candidate && candidate.startsWith('/') && !candidate.startsWith('//')) {
     const lower = candidate.toLowerCase();
     const pathname = lower.split(/[?#]/)[0] ?? '/';
     const isSafe = ALLOWED_ROUTE_PREFIXES.some(
       (prefix) => pathname === prefix || (prefix !== '/' && pathname.startsWith(`${prefix}/`))
     );
-    if (isSafe && !lower.includes('javascript:') && !lower.includes('data:')) {
+    const blockedForChat = isConvNotice && pathname.startsWith('/appointments');
+    if (isSafe && !blockedForChat && !lower.includes('javascript:') && !lower.includes('data:')) {
       return candidate;
     }
   }
 
   if (notification.related_conversation_id) {
     return `/messages?c=${encodeURIComponent(notification.related_conversation_id)}`;
+  }
+
+  // Legacy message/call notifications may carry related_appointment_id without
+  // related_conversation_id. They must still open Messages, never Appointments.
+  if (isConvNotice) {
+    return '/messages';
   }
 
   if (notification.related_appointment_id) {

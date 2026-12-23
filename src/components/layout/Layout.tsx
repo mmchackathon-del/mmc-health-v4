@@ -9,11 +9,16 @@ import { PortalGuideWidget } from '../shared/PortalGuideWidget';
 import { NotificationPopupViewport } from '../notifications/NotificationPopupViewport';
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { t, p2, easyMode, setEasyMode } = useApp();
+  const { currentPath, t, p2, easyMode, setEasyMode } = useApp();
   const [confirmExitOpen, setConfirmExitOpen] = useState(false);
+  const isMessagesRoute = currentPath === '/messages';
 
   return (
-    <div className="flex min-h-svh flex-col bg-canvas text-ink">
+    <div
+      className={`flex flex-col bg-canvas text-ink ${
+        isMessagesRoute ? 'h-svh overflow-hidden' : 'min-h-svh'
+      }`}
+    >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-on-brand"
@@ -25,7 +30,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div
           role="region"
           aria-label={p2.accountMenu.easyMode}
-          className="border-b border-brand/30 bg-brand-soft"
+          className="shrink-0 border-b border-brand/30 bg-brand-soft"
         >
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
             <div className="flex items-center gap-2 text-sm font-medium text-brand-strong">
@@ -44,11 +49,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       ) : null}
-      <main id="main-content" className="flex-1">
+      <main
+        id="main-content"
+        className={`flex-1 ${
+          isMessagesRoute ? 'flex min-h-0 flex-col overflow-hidden' : ''
+        }`}
+      >
         {children}
       </main>
-      <Footer />
-      <PortalGuideWidget />
+      {!isMessagesRoute && <Footer />}
+      {!isMessagesRoute && <PortalGuideWidget />}
       <NotificationPopupViewport />
       <ToastViewport />
 

@@ -78,9 +78,10 @@ export async function fetchAuthorizedPeerProfiles(
     if (!rpcRes.error && Array.isArray(rpcRes.data)) {
       for (const row of rpcRes.data as AuthorizedPeerProfile[]) {
         if (row?.user_id) {
+          const cleanName = typeof row.display_name === 'string' ? row.display_name.trim() : '';
           result.set(row.user_id, {
             user_id: row.user_id,
-            display_name: resolvePeerDisplayName(row.display_name, row.role),
+            display_name: resolvePeerDisplayName(cleanName || null, row.role),
             avatar_url:
               typeof row.avatar_url === 'string' && row.avatar_url.startsWith('https://')
                 ? row.avatar_url
@@ -89,10 +90,24 @@ export async function fetchAuthorizedPeerProfiles(
           });
         }
       }
+      if (result.size < uniqueIds.length) {
+        console.warn(
+          '[SwasthyaSetu] Some peer profiles could not be resolved via get_authorized_peer_profiles.',
+          { requested: uniqueIds.length, resolved: result.size }
+        );
+      }
       return result;
     }
+    if (rpcRes.error) {
+      console.warn(
+        '[SwasthyaSetu] get_authorized_peer_profiles failed — ensure migrations 0014 and 0015 are applied.',
+        { code: rpcRes.error.code ?? 'unknown' }
+      );
+    }
   } catch {
-    // Fall through to doctor_profiles fallback
+    console.warn(
+      '[SwasthyaSetu] get_authorized_peer_profiles threw unexpectedly — falling back to doctor_profiles only.'
+    );
   }
 
   try {
@@ -122,6 +137,31 @@ export async function fetchAuthorizedPeerProfiles(
   }
 
   return result;
+}
+
+/**
+ * Safely resolves an exact conversation ID linked to an appointment ID for legacy
+ * message/call notifications missing related_conversation_id.
+ * Returns null if none or multiple conversations match (never guesses).
+ */
+export async function resolveConversationIdByAppointment(
+  appointmentId: string
+): Promise<string | null> {
+  if (!isSupabaseConfigured || !supabase || !appointmentId.trim()) return null;
+  try {
+    const { data, error } = await supabase
+      .from('conversations')
+      .select('id')
+      .eq('appointment_id', appointmentId)
+      .limit(2);
+    if (error || !Array.isArray(data) || data.length !== 1) {
+      return null;
+    }
+    const id = (data[0] as { id?: unknown }).id;
+    return typeof id === 'string' && id.trim() ? id : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchConversations(

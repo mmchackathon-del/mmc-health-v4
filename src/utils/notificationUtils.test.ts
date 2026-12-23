@@ -50,7 +50,14 @@ test('resolveNotificationRoute blocks unsafe schemes/external URLs and falls bac
     '/messages?c=conv-1'
   );
   assert.equal(
-    resolveNotificationRoute(makeNotice({ related_route: '/appointments/abc-123' })),
+    resolveNotificationRoute(
+      makeNotice({
+        category: 'appointment',
+        event_type: 'appointment_updated',
+        related_conversation_id: null,
+        related_route: '/appointments/abc-123',
+      })
+    ),
     '/appointments/abc-123'
   );
   assert.equal(
@@ -64,6 +71,58 @@ test('resolveNotificationRoute blocks unsafe schemes/external URLs and falls bac
       })
     ),
     '/dashboard/admin'
+  );
+  // Legacy chat notification with related_appointment_id and no conversation ID must NEVER open /appointments
+  assert.equal(
+    resolveNotificationRoute(
+      makeNotice({
+        category: 'message',
+        event_type: 'chat_message',
+        related_route: null,
+        related_conversation_id: null,
+        related_appointment_id: 'appt-999',
+      })
+    ),
+    '/messages'
+  );
+  // Even if a stale related_route points to /appointments, message_received must open Messages
+  assert.equal(
+    resolveNotificationRoute(
+      makeNotice({
+        category: 'message',
+        event_type: 'message_received',
+        related_route: '/appointments/appt-999',
+        related_conversation_id: 'conv-42',
+        related_appointment_id: 'appt-999',
+      })
+    ),
+    '/messages?c=conv-42'
+  );
+  // Call notifications with appointment_id and no conversation_id stay in /messages
+  assert.equal(
+    resolveNotificationRoute(
+      makeNotice({
+        category: 'call',
+        event_type: 'incoming_audio_call',
+        related_route: null,
+        related_conversation_id: null,
+        related_appointment_id: 'appt-123',
+      })
+    ),
+    '/messages'
+  );
+  // Genuine appointment notifications still route to /appointments/<id>
+  assert.equal(
+    resolveNotificationRoute(
+      makeNotice({
+        category: 'appointment',
+        event_type: 'appointment_confirmed',
+        related_route: null,
+        related_conversation_id: null,
+        related_appointment_id: 'appt-123',
+      })
+    ),
+    '/appointments/appt-123'
   );
 });
 

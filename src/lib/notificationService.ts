@@ -150,8 +150,14 @@ export function subscribeToUserNotifications(
 ): RealtimeChannel | null {
   if (!isSupabaseConfigured || !supabase) return null;
 
+  const topic = `user-notifications:${userId}`;
+  const existing = supabase.getChannels().find((ch) => ch.topic === `realtime:${topic}`);
+  if (existing) {
+    void supabase.removeChannel(existing);
+  }
+
   return supabase
-    .channel(`user-notifications:${userId}`)
+    .channel(topic)
     .on(
       'postgres_changes',
       {
@@ -175,13 +181,22 @@ export function subscribeToUserNotifications(
         table: 'user_notifications',
         filter: `user_id=eq.${userId}`,
       },
-      (payload) => {
+      async (payload) => {
         const raw = payload.new as UserNotificationRecord | undefined;
         if (!raw || raw.user_id !== userId) return;
-        handlers.onUpdate(raw);
+        const [hydrated] = raw.sender_id
+          ? await hydrateNotificationSenders([raw])
+          : [raw];
+        handlers.onUpdate(hydrated ?? raw);
       }
     )
     .subscribe((status) => {
       handlers.onStatusChange?.(status);
     });
+}
+
+export function removeNotificationChannel(channel: RealtimeChannel | null): void {
+  if (channel && supabase) {
+    void supabase.removeChannel(channel);
+  }
 }

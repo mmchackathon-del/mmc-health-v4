@@ -16,11 +16,14 @@ import {
   fetchUnreadNotificationCount,
   markAllNotificationsRead as markAllNotificationsReadService,
   markNotificationReadById,
+  removeNotificationChannel,
   subscribeToUserNotifications,
 } from '../lib/notificationService';
+import { resolveConversationIdByAppointment } from '../lib/chatService';
 import type { UserNotificationRecord } from '../types/database';
 import {
   countUnreadNotifications,
+  isConversationNotification,
   mergeNotificationsIdempotently,
   resolveNotificationRoute,
   shouldShowNotificationPopup,
@@ -28,6 +31,7 @@ import {
 
 const PAGE_SIZE = 25;
 const POPUP_TTL_MS = 6000;
+const RETRY_DELAYS_MS = [2000, 5000, 10000];
 
 interface NotificationContextValue {
   notifications: UserNotificationRecord[];
@@ -49,8 +53,10 @@ const NotificationContext = createContext<NotificationContextValue | null>(null)
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const { user, configured } = useAuth();
-  const { currentPath, navigate } = useApp();
+  const { currentPath, currentSearch, navigate } = useApp();
   const { activeSession, incomingSession } = useCall();
+
+  const userId = user?.id ?? null;
 
   const [notifications, setNotifications] = useState<UserNotificationRecord[]>([]);
   const [serverUnreadCount, setServerUnreadCount] = useState<number>(0);
@@ -61,23 +67,32 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const [popups, setPopups] = useState<UserNotificationRecord[]>([]);
 
   const channelRef = useRef<RealtimeChannel | null>(null);
+  const retryTimerRef = useRef<number | null>(null);
+  const retryAttemptRef = useRef<number>(0);
   const seenPopupIdsRef = useRef<Set<string>>(new Set());
   const popupTimersRef = useRef<Map<string, number>>(new Map());
+  const notificationsRef = useRef<UserNotificationRecord[]>([]);
   const currentPathRef = useRef<string>(currentPath);
+  const currentSearchRef = useRef<string>(currentSearch);
   const hasCallOverlayRef = useRef<boolean>(false);
-  const userIdRef = useRef<string | null>(null);
+  const userIdRef = useRef<string | null>(userId);
+
+  useEffect(() => {
+    notificationsRef.current = notifications;
+  }, [notifications]);
 
   useEffect(() => {
     currentPathRef.current = currentPath;
-  }, [currentPath]);
+    currentSearchRef.current = currentSearch;
+  }, [currentPath, currentSearch]);
 
   useEffect(() => {
     hasCallOverlayRef.current = Boolean(activeSession || incomingSession);
   }, [activeSession, incomingSession]);
 
   useEffect(() => {
-    userIdRef.current = user?.id ?? null;
-  }, [user?.id]);
+    userIdRef.current = userId;
+  }, [userId]);
 
   const clearPopupTimers = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -96,12 +111,11 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
   const enqueuePopup = useCallback(
     (notification: UserNotificationRecord) => {
-      const search = typeof window !== 'undefined' ? window.location.search : '';
       const shouldShow = shouldShowNotificationPopup({
         notification,
         currentUserId: userIdRef.current,
         currentPath: currentPathRef.current,
-        currentSearch: search,
+        currentSearch: currentSearchRef.current,
         hasActiveCallOverlay: hasCallOverlayRef.current,
         seenIds: seenPopupIdsRef.current,
       });
@@ -120,8 +134,16 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     [dismissPopup]
   );
 
+  const enqueuePopupRef = useRef(enqueuePopup);
+  const dismissPopupRef = useRef(dismissPopup);
+  useEffect(() => {
+    enqueuePopupRef.current = enqueuePopup;
+    dismissPopupRef.current = dismissPopup;
+  }, [enqueuePopup, dismissPopup]);
+
   const refresh = useCallback(async () => {
-    if (!user || !configured) {
+    const activeUid = userIdRef.current;
+    if (!activeUid || !configured) {
       setNotifications([]);
       setServerUnreadCount(0);
       setHasMore(false);
@@ -132,8 +154,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     setLoading(true);
     const [listRes, countRes] = await Promise.all([
       fetchNotifications({ limit: PAGE_SIZE, offset: 0 }),
-      fetchUnreadNotificationCount(user.id),
+      fetchUnreadNotificationCount(activeUid),
     ]);
+    // Ignore stale responses if the user signed out or switched accounts mid-flight
+    if (userIdRef.current !== activeUid) return;
     setLoading(false);
 
     if (listRes.ok && listRes.data) {
@@ -152,52 +176,59 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     if (countRes.ok && typeof countRes.data === 'number') {
       setServerUnreadCount(countRes.data);
     }
-  }, [user, configured]);
+  }, [configured]);
+
+  const refreshRef = useRef(refresh);
+  useEffect(() => {
+    refreshRef.current = refresh;
+  }, [refresh]);
 
   const loadMore = useCallback(async () => {
-    if (!user || !configured || loading) return;
+    const activeUid = userIdRef.current;
+    if (!activeUid || !configured || loading) return;
     setLoading(true);
-    const res = await fetchNotifications({ limit: PAGE_SIZE, offset: notifications.length });
+    const res = await fetchNotifications({
+      limit: PAGE_SIZE,
+      offset: notificationsRef.current.length,
+    });
+    if (userIdRef.current !== activeUid) return;
     setLoading(false);
     if (res.ok && res.data) {
       const items = res.data;
       setNotifications((prev) => mergeNotificationsIdempotently(prev, items));
       setHasMore(items.length === PAGE_SIZE);
     }
-  }, [user, configured, loading, notifications.length]);
+  }, [configured, loading]);
 
   const markRead = useCallback(
     async (id: string) => {
-      if (!user) return;
+      if (!userIdRef.current) return;
+      const target = notificationsRef.current.find((n) => n.id === id);
+      const wasUnread = Boolean(target && !target.read_at);
       const nowIso = new Date().toISOString();
-      let decremented = false;
+
       setNotifications((prev) =>
-        prev.map((n) => {
-          if (n.id === id && !n.read_at) {
-            decremented = true;
-            return { ...n, read_at: nowIso };
-          }
-          return n;
-        })
+        prev.map((n) => (n.id === id && !n.read_at ? { ...n, read_at: nowIso } : n))
       );
-      if (decremented) {
+      if (wasUnread) {
         setServerUnreadCount((c) => Math.max(0, c - 1));
       }
       dismissPopup(id);
       await markNotificationReadById(id);
     },
-    [user, dismissPopup]
+    [dismissPopup]
   );
 
   const markAllRead = useCallback(async () => {
-    if (!user) return;
+    const activeUid = userIdRef.current;
+    if (!activeUid) return;
     const nowIso = new Date().toISOString();
     setNotifications((prev) => prev.map((n) => (n.read_at ? n : { ...n, read_at: nowIso })));
     setServerUnreadCount(0);
     setPopups([]);
     clearPopupTimers();
-    await markAllNotificationsReadService(user.id);
-  }, [user, clearPopupTimers]);
+    await markAllNotificationsReadService(activeUid);
+  }, [clearPopupTimers]);
 
   const openNotification = useCallback(
     async (notification: UserNotificationRecord) => {
@@ -206,20 +237,51 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       } else {
         dismissPopup(notification.id);
       }
+
+      if (
+        isConversationNotification(notification) &&
+        !notification.related_conversation_id &&
+        notification.related_appointment_id
+      ) {
+        const resolvedConvId = await resolveConversationIdByAppointment(
+          notification.related_appointment_id
+        );
+        if (resolvedConvId) {
+          navigate(`/messages?c=${encodeURIComponent(resolvedConvId)}`);
+          return;
+        }
+      }
+
       const route = resolveNotificationRoute(notification);
       navigate(route);
     },
     [markRead, dismissPopup, navigate]
   );
 
-  // Initial load, realtime subscription, and account switch reset
+  // Initial load, resilient realtime subscription, and clean account-switch reset.
+  // Keyed strictly on userId & configured so auth token refreshes never tear down Realtime.
   useEffect(() => {
-    if (channelRef.current) {
-      void channelRef.current.unsubscribe();
-      channelRef.current = null;
-    }
+    let disposed = false;
 
-    if (!user || !configured) {
+    const clearRetryTimer = () => {
+      if (retryTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+    };
+
+    const detachChannel = () => {
+      clearRetryTimer();
+      if (channelRef.current) {
+        removeNotificationChannel(channelRef.current);
+        channelRef.current = null;
+      }
+    };
+
+    detachChannel();
+    retryAttemptRef.current = 0;
+
+    if (!userId || !configured) {
       clearPopupTimers();
       seenPopupIdsRef.current.clear();
       setPopups([]);
@@ -232,53 +294,82 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     }
 
     seenPopupIdsRef.current.clear();
-    void refresh();
+    void refreshRef.current();
 
-    channelRef.current = subscribeToUserNotifications(user.id, {
-      onInsert: (incoming) => {
-        setNotifications((prev) => mergeNotificationsIdempotently(prev, [incoming]));
-        if (!incoming.read_at) {
-          setServerUnreadCount((c) => c + 1);
-        }
-        enqueuePopup(incoming);
-      },
-      onUpdate: (updated) => {
-        setNotifications((prev) => {
-          const prevItem = prev.find((n) => n.id === updated.id);
+    const attachChannel = () => {
+      if (disposed || userIdRef.current !== userId) return;
+      if (channelRef.current) {
+        removeNotificationChannel(channelRef.current);
+        channelRef.current = null;
+      }
+
+      channelRef.current = subscribeToUserNotifications(userId, {
+        onInsert: (incoming) => {
+          if (disposed || userIdRef.current !== userId) return;
+          const alreadyExists = notificationsRef.current.some((n) => n.id === incoming.id);
+          setNotifications((prev) => mergeNotificationsIdempotently(prev, [incoming]));
+          if (!alreadyExists && !incoming.read_at) {
+            setServerUnreadCount((c) => c + 1);
+          }
+          enqueuePopupRef.current(incoming);
+        },
+        onUpdate: (updated) => {
+          if (disposed || userIdRef.current !== userId) return;
+          const prevItem = notificationsRef.current.find((n) => n.id === updated.id);
+          setNotifications((prev) => mergeNotificationsIdempotently(prev, [updated]));
           if (prevItem && !prevItem.read_at && updated.read_at) {
             setServerUnreadCount((c) => Math.max(0, c - 1));
+          } else if (prevItem && prevItem.read_at && !updated.read_at) {
+            setServerUnreadCount((c) => c + 1);
           }
-          return mergeNotificationsIdempotently(prev, [updated]);
-        });
-        if (updated.read_at) {
-          dismissPopup(updated.id);
-        }
-      },
-      onStatusChange: (status) => {
-        if (status === 'SUBSCRIBED') {
-          void fetchUnreadNotificationCount(user.id).then((res) => {
-            if (res.ok && typeof res.data === 'number') setServerUnreadCount(res.data);
-          });
-        }
-      },
-    });
+          if (updated.read_at) {
+            dismissPopupRef.current(updated.id);
+          }
+        },
+        onStatusChange: (status) => {
+          if (disposed || userIdRef.current !== userId) return;
+          if (status === 'SUBSCRIBED') {
+            retryAttemptRef.current = 0;
+            clearRetryTimer();
+            void refreshRef.current();
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            const attempt = retryAttemptRef.current;
+            if (attempt < RETRY_DELAYS_MS.length && typeof window !== 'undefined') {
+              const delay = RETRY_DELAYS_MS[attempt] ?? 10000;
+              retryAttemptRef.current = attempt + 1;
+              clearRetryTimer();
+              retryTimerRef.current = window.setTimeout(() => {
+                if (!disposed) attachChannel();
+              }, delay);
+            }
+          }
+        },
+      });
+    };
+
+    attachChannel();
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
-        void refresh();
+        void refreshRef.current();
       }
+    };
+    const handleOnline = () => {
+      retryAttemptRef.current = 0;
+      attachChannel();
+      void refreshRef.current();
     };
     document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('online', handleOnline);
 
     return () => {
+      disposed = true;
       document.removeEventListener('visibilitychange', handleVisibility);
-      if (channelRef.current) {
-        void channelRef.current.unsubscribe();
-        channelRef.current = null;
-      }
+      window.removeEventListener('online', handleOnline);
+      detachChannel();
       clearPopupTimers();
     };
-  }, [user?.id, configured, refresh, enqueuePopup, dismissPopup, clearPopupTimers]);
+  }, [userId, configured, clearPopupTimers]);
 
   // Clear visible pop-ups immediately if an incoming/active call starts
   useEffect(() => {
