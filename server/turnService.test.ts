@@ -4,12 +4,18 @@ import test from 'node:test';
 import { getTurnEnvConfig } from './env.ts';
 import { buildTurnCredentialsPayload } from './turnService.ts';
 
-test('buildTurnCredentialsPayload returns stun_only notice when TURN is unset', () => {
+test('buildTurnCredentialsPayload returns public STUN-only config with no mandatory TURN warning', () => {
   const res = buildTurnCredentialsPayload('user-123', getTurnEnvConfig({}));
   assert.equal(res.configured, false);
   assert.equal(res.mode, 'stun_only');
   assert.equal(res.ttlSeconds, 0);
-  assert.ok(res.notice?.includes('TURN'));
+  const urls = res.iceServers.flatMap((s) => s.urls);
+  assert.ok(urls.includes('stun:stun.cloudflare.com:3478'));
+  assert.ok(urls.includes('stun:global.stun.twilio.com:3478'));
+  assert.ok(urls.includes('stun:stun.nextcloud.com:443'));
+  assert.ok(urls.every((u) => u.startsWith('stun:') || u.startsWith('stuns:')));
+  assert.ok(res.iceServers.every((s) => !s.username && !s.credential));
+  assert.ok(!res.notice?.toLowerCase().includes('not configured yet'));
 });
 
 test('buildTurnCredentialsPayload generates deterministic HMAC-SHA1 ephemeral credentials', () => {

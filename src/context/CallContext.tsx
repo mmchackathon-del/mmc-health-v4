@@ -46,6 +46,7 @@ interface CallContextValue {
   connectionQuality: ConnectionQuality;
   elapsedSeconds: number;
   mediaError: string | null;
+  mediaErrorKind: 'permission' | 'connection' | null;
   turnNotice: string | null;
   callBusy: boolean;
   canSwitchCamera: boolean;
@@ -102,6 +103,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const [connectionQuality, setConnectionQuality] = useState<ConnectionQuality>('unknown');
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [mediaError, setMediaError] = useState<string | null>(null);
+  const [mediaErrorKind, setMediaErrorKind] = useState<'permission' | 'connection' | null>(null);
   const [turnNotice, setTurnNotice] = useState<string | null>(null);
   const [callBusy, setCallBusy] = useState(false);
 
@@ -152,7 +154,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       }
 
       const turn = await fetchTurnIceServers(session?.access_token);
-      setTurnNotice(turn.configured ? null : turn.notice ?? p7.turnUnconfiguredNotice);
+      setTurnNotice(null);
 
       const manager = new CareConnectWebRtcManager(callSession.call_type, {
         onLocalStream: (stream) => setLocalStream(stream),
@@ -182,9 +184,18 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
               setActiveSession((prev) => (prev ? { ...prev, status: 'connected' } : prev));
             }
           } else if (state === 'failed') {
-            setMediaError(
-              'Call connection failed. Check your internet connection or TURN server configuration.'
-            );
+            const current = activeSessionRef.current;
+            cleanupCallMedia();
+            setActiveSession(null);
+            setMediaErrorKind('connection');
+            setMediaError(p7.call.connectionFailedBody);
+            if (current) {
+              void updateCallSessionStatus({
+                callSessionId: current.id,
+                newStatus: 'failed',
+                endReason: 'ice_connection_failed',
+              });
+            }
           }
         },
       });
@@ -194,6 +205,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         await manager.initialize(turn.iceServers);
       } catch (err) {
         const msg = mapMediaErrorToFriendlyMessage(err);
+        setMediaErrorKind('permission');
         setMediaError(msg);
         cleanupCallMedia();
         await updateCallSessionStatus({
@@ -239,7 +251,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [user, session?.access_token, capabilities, p7.turnUnconfiguredNotice, p7.call.ended, startDurationTimer, cleanupCallMedia, pushToast]
+    [user, session?.access_token, capabilities, p7.call.connectionFailedBody, p7.call.ended, startDurationTimer, cleanupCallMedia, pushToast]
   );
 
   // Global incoming call listener (strictly authenticated)
@@ -287,6 +299,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       if (!user) return;
       setCallBusy(true);
       setMediaError(null);
+      setMediaErrorKind(null);
       const res = await startCallSession({ conversationId, callType, appointmentId });
       setCallBusy(false);
       if (!res.ok || !res.data) {
@@ -305,6 +318,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     if (!user || !incomingSession) return;
     setCallBusy(true);
     setMediaError(null);
+    setMediaErrorKind(null);
     const res = await updateCallSessionStatus({
       callSessionId: incomingSession.id,
       newStatus: 'accepted',
@@ -384,6 +398,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       connectionQuality,
       elapsedSeconds,
       mediaError,
+      mediaErrorKind,
       turnNotice,
       callBusy,
       canSwitchCamera: activeSession?.call_type === 'video' && capabilities.hasGetUserMedia,
@@ -395,7 +410,10 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       toggleMute,
       toggleCamera,
       switchCamera,
-      clearMediaError: () => setMediaError(null),
+      clearMediaError: () => {
+        setMediaError(null);
+        setMediaErrorKind(null);
+      },
     }),
     [
       activeSession,
@@ -408,6 +426,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       connectionQuality,
       elapsedSeconds,
       mediaError,
+      mediaErrorKind,
       turnNotice,
       callBusy,
       capabilities.hasGetUserMedia,

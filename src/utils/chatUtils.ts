@@ -234,8 +234,44 @@ export function buildPrivacySafeCallNotification(params: {
   };
 }
 
+export const DEFAULT_PUBLIC_STUN_URLS: readonly string[] = [
+  'stun:stun.cloudflare.com:3478',
+  'stun:global.stun.twilio.com:3478',
+  'stun:stun.nextcloud.com:443',
+  'stun:stun.l.google.com:19302',
+  'stun:stun1.l.google.com:19302',
+];
+
+const ALLOWED_ICE_SCHEMES = ['stun:', 'stuns:', 'turn:', 'turns:'] as const;
+
+function sanitizeIceServerList(raw: unknown): IceServerConfig[] {
+  if (!Array.isArray(raw)) return [];
+  const cleaned: IceServerConfig[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const candidate = entry as { urls?: unknown; username?: unknown; credential?: unknown };
+    const urls = (Array.isArray(candidate.urls) ? candidate.urls : [candidate.urls])
+      .filter((u): u is string => typeof u === 'string')
+      .map((u) => u.trim())
+      .filter((u) => ALLOWED_ICE_SCHEMES.some((scheme) => u.startsWith(scheme)));
+    if (urls.length === 0) continue;
+    const isTurn = urls.some((u) => u.startsWith('turn:') || u.startsWith('turns:'));
+    const normalized: IceServerConfig = { urls: urls.length === 1 ? urls[0] : urls };
+    if (isTurn) {
+      if (typeof candidate.username === 'string' && candidate.username.trim()) {
+        normalized.username = candidate.username.trim();
+      }
+      if (typeof candidate.credential === 'string' && candidate.credential.trim()) {
+        normalized.credential = candidate.credential.trim();
+      }
+    }
+    cleaned.push(normalized);
+  }
+  return cleaned;
+}
+
 export function buildDefaultStunIceServers(): IceServerConfig[] {
-  return [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  return [{ urls: [...DEFAULT_PUBLIC_STUN_URLS] }];
 }
 
 export function normalizeTurnCredentialsResponse(raw: unknown): TurnCredentialsResponse {
@@ -245,20 +281,24 @@ export function normalizeTurnCredentialsResponse(raw: unknown): TurnCredentialsR
       mode: 'stun_only',
       ttlSeconds: 0,
       iceServers: buildDefaultStunIceServers(),
-      notice: 'TURN relay server is not configured. Calls may fail on restrictive networks.',
     };
   }
   const obj = raw as Partial<TurnCredentialsResponse>;
-  const iceServers = Array.isArray(obj.iceServers) && obj.iceServers.length > 0
-    ? obj.iceServers
-    : buildDefaultStunIceServers();
+  const sanitizedServers = sanitizeIceServerList(obj.iceServers);
+  const iceServers = sanitizedServers.length > 0 ? sanitizedServers : buildDefaultStunIceServers();
+  const hasTurnServer = iceServers.some((s) => {
+    const list = Array.isArray(s.urls) ? s.urls : [s.urls];
+    return list.some((u) => u.startsWith('turn:') || u.startsWith('turns:'));
+  });
   return {
-    configured: Boolean(obj.configured),
+    configured: Boolean(obj.configured) && hasTurnServer,
     mode:
-      obj.mode === 'ephemeral_hmac' || obj.mode === 'static_env' ? obj.mode : 'stun_only',
-    ttlSeconds: typeof obj.ttlSeconds === 'number' ? obj.ttlSeconds : 0,
+      hasTurnServer && (obj.mode === 'ephemeral_hmac' || obj.mode === 'static_env')
+        ? obj.mode
+        : 'stun_only',
+    ttlSeconds: typeof obj.ttlSeconds === 'number' && obj.ttlSeconds > 0 ? obj.ttlSeconds : 0,
     iceServers,
-    notice: typeof obj.notice === 'string' ? obj.notice : undefined,
+    notice: typeof obj.notice === 'string' && obj.notice.trim() ? obj.notice : undefined,
   };
 }
 

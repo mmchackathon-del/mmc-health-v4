@@ -400,7 +400,6 @@ export async function fetchTurnIceServers(
       mode: 'stun_only',
       ttlSeconds: 0,
       iceServers: buildDefaultStunIceServers(),
-      notice: 'Sign in required for TURN relay credentials.',
     };
   }
   try {
@@ -418,7 +417,6 @@ export async function fetchTurnIceServers(
         mode: 'stun_only',
         ttlSeconds: 0,
         iceServers: buildDefaultStunIceServers(),
-        notice: 'TURN credential endpoint unavailable; using STUN fallback only.',
       };
     }
     const json = await res.json();
@@ -429,7 +427,6 @@ export async function fetchTurnIceServers(
       mode: 'stun_only',
       ttlSeconds: 0,
       iceServers: buildDefaultStunIceServers(),
-      notice: 'TURN relay server could not be reached; calls may fail on strict networks.',
     };
   }
 }

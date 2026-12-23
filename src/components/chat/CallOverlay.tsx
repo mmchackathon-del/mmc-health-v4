@@ -30,6 +30,7 @@ export function CallOverlay() {
     connectionQuality,
     elapsedSeconds,
     mediaError,
+    mediaErrorKind,
     turnNotice,
     callBusy,
     canSwitchCamera,
@@ -86,7 +87,9 @@ export function CallOverlay() {
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2 text-emergency">
               <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <h2 className="text-lg font-semibold text-ink">{p7.call.permissionHelpTitle}</h2>
+              <h2 className="text-lg font-semibold text-ink">
+                {mediaErrorKind === 'connection' ? p7.call.failed : p7.call.permissionHelpTitle}
+              </h2>
             </div>
             <button
               type="button"
@@ -210,9 +213,9 @@ export function CallOverlay() {
         </AppLink>
       </header>
 
-      {/* Honest TURN / Privacy Notice */}
+      {/* Optional Call Info Notice */}
       {turnNotice && (
-        <div className="relative z-10 mx-4 rounded-xl border border-amber-400/40 bg-amber-950/80 px-4 py-2 text-xs text-amber-100 sm:mx-auto sm:max-w-xl">
+        <div className="relative z-10 mx-4 rounded-xl border border-white/15 bg-slate-900/80 px-4 py-2 text-xs text-slate-200 sm:mx-auto sm:max-w-xl">
           {turnNotice}
         </div>
       )}

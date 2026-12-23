@@ -74,11 +74,19 @@ export function getVapidEnvConfig(env: Record<string, string | undefined> = proc
   };
 }
 
+export const DEFAULT_PUBLIC_STUN_URLS: readonly string[] = [
+  'stun:stun.cloudflare.com:3478',
+  'stun:global.stun.twilio.com:3478',
+  'stun:stun.nextcloud.com:443',
+  'stun:stun.l.google.com:19302',
+  'stun:stun1.l.google.com:19302',
+];
+
 export function getTurnEnvConfig(env: Record<string, string | undefined> = process.env): TurnEnvConfig {
   const stunUrls = parseCsvUrls(
     env.STUN_URLS,
     ['stun:', 'stuns:'],
-    ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']
+    [...DEFAULT_PUBLIC_STUN_URLS]
   );
   const turnUrls = parseCsvUrls(env.TURN_URLS, ['turn:', 'turns:'], []);
   const sharedSecret = (env.TURN_SHARED_SECRET || '').trim();

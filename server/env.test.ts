@@ -49,7 +49,10 @@ test('getTurnEnvConfig resolves mode priority and clamps TTL bounds', () => {
   const stunOnly = getTurnEnvConfig({});
   assert.equal(stunOnly.mode, 'stun_only');
   assert.equal(stunOnly.configured, false);
-  assert.ok(stunOnly.stunUrls.length >= 1);
+  assert.ok(stunOnly.stunUrls.includes('stun:stun.cloudflare.com:3478'));
+  assert.ok(stunOnly.stunUrls.includes('stun:global.stun.twilio.com:3478'));
+  assert.ok(stunOnly.stunUrls.includes('stun:stun.nextcloud.com:443'));
+  assert.equal(stunOnly.turnUrls.length, 0);
 
   const hmac = getTurnEnvConfig({
     TURN_URLS: 'turn:turn.example.com:3478?transport=udp, http://bad.example.com',

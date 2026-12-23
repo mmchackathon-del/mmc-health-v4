@@ -63,7 +63,7 @@ export function buildTurnCredentialsPayload(
     ttlSeconds: 0,
     iceServers: stunServers,
     notice:
-      'TURN relay server is not configured yet. Calls may fail across strict mobile or hospital networks until TURN_URLS and TURN_SHARED_SECRET (or TURN_USERNAME/TURN_PASSWORD) are set on the server.',
+      'Using free public STUN servers for direct peer-to-peer calls. Strict mobile or hospital firewalls may occasionally block direct calls without an optional TURN relay.',
   };
 }
 

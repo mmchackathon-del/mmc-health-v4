@@ -252,16 +252,17 @@ export async function buildAdminIntegrationsStatus(
     {
       id: 'webrtc_turn',
       category: 'Realtime Calls',
-      name: 'WebRTC TURN Media Relay',
-      status: turnEnv.configured ? 'configured' : 'missing',
-      requiredForProduction: true,
+      name: 'WebRTC Calling (Public STUN / Optional TURN)',
+      status: 'configured',
+      requiredForProduction: false,
       summary: turnEnv.configured
-        ? `TURN configured (${turnEnv.mode}) with ${turnEnv.turnUrls.length} relay endpoint(s).`
-        : 'Currently STUN-only. Direct peer calls fail across strict mobile CGNAT or hospital firewalls.',
+        ? `Public STUN + optional TURN relay active (${turnEnv.mode}) with ${turnEnv.turnUrls.length} relay endpoint(s).`
+        : `Using ${turnEnv.stunUrls.length} free public STUN servers for direct peer-to-peer calls (no API key or TURN server required).`,
       details:
-        'Supabase Realtime handles signaling cleanly. Media relay across strict networks requires TURN_URLS + TURN_SHARED_SECRET (or TURN_USERNAME + TURN_PASSWORD).',
-      missingVars: turnEnv.configured ? [] : ['TURN_URLS', 'TURN_SHARED_SECRET'],
-      ownerAction: 'Provision Metered, Cloudflare Calls TURN, Twilio NTS, or coturn and set server env vars.',
+        'Supabase Realtime handles signaling and free public STUN servers (Cloudflare, Twilio, Nextcloud, Google) enable direct P2P calls out of the box. TURN_URLS + TURN_SHARED_SECRET (or TURN_USERNAME + TURN_PASSWORD) are strictly optional for traversing strict hospital or carrier firewalls.',
+      missingVars: [],
+      ownerAction:
+        'No action required for direct P2P calls. Only add TURN env vars if you want optional relay fallback for restrictive networks.',
       testableAction: 'test_turn',
     },
     {
@@ -366,16 +367,18 @@ export async function handleAdminIntegrationsStatusRequest(
 
   if (action === 'test_turn') {
     const payload = buildTurnCredentialsPayload(verified.userId);
+    const hasIceServers = payload.iceServers.length > 0;
     sendJson(
       res,
       200,
       {
-        ok: payload.configured,
+        ok: hasIceServers,
         mode: payload.mode,
         serverCount: payload.iceServers.length,
         message: payload.configured
-          ? `TURN credential check passed (${payload.mode}, ${payload.iceServers.length} ICE server group(s)).`
-          : payload.notice || 'TURN relay is not configured yet (STUN-only fallback).',
+          ? `ICE check passed with optional TURN relay (${payload.mode}, ${payload.iceServers.length} ICE server group(s)).`
+          : payload.notice ||
+            `ICE check passed using free public STUN servers (${payload.iceServers.length} ICE server group(s)).`,
       },
       'no-store'
     );

@@ -18,9 +18,9 @@ export const PHASE7_EN = {
   schemaPendingBody:
     'Phase 7 chat and call tables are not initialized on the connected database yet. Apply migration 0006_phase7_realtime_chat_webrtc.sql to enable live messaging and WebRTC signaling.',
   notConfiguredBody:
-    'Connect Supabase credentials and configure TURN relay variables on the server to enable live messaging and calls.',
+    'Connect Supabase credentials to enable live messaging and peer-to-peer calls.',
   turnUnconfiguredNotice:
-    'TURN relay server is not configured yet. Audio/video calls may not connect across strict mobile or hospital networks until TURN is configured on the server.',
+    'Using free public STUN servers for direct peer-to-peer calls. Strict mobile or hospital firewalls may occasionally block direct calls.',
   noRecordingNotice: 'Calls are not recorded by default.',
   tabs: {
     chats: 'Conversations',
@@ -94,6 +94,8 @@ export const PHASE7_EN = {
     declined: 'Call declined',
     missed: 'Missed call',
     failed: 'Connection failed',
+    connectionFailedBody:
+      'A direct peer-to-peer call connection could not be established. Please check your internet connection and try again. Strict mobile or hospital firewalls can occasionally block direct calls.',
     accept: 'Accept',
     decline: 'Decline',
     endCall: 'End Call',
@@ -143,9 +145,9 @@ export const PHASE7_NE: Phase7Copy = {
   schemaPendingBody:
     'जडान गरिएको डाटाबेसमा चरण ७ का च्याट र कल तालिकाहरू अझै सेटअप भएका छैनन्। प्रत्यक्ष सन्देश र WebRTC सिग्नलिङका लागि 0006_phase7_realtime_chat_webrtc.sql माइग्रेसन चलाउनुहोस्।',
   notConfiguredBody:
-    'प्रत्यक्ष सन्देश र कलका लागि Supabase जडान गर्नुहोस् र सर्भरमा TURN रिले कन्फिगर गर्नुहोस्।',
+    'प्रत्यक्ष सन्देश र पियर-टु-पियर कलका लागि Supabase जडान गर्नुहोस्।',
   turnUnconfiguredNotice:
-    'TURN रिले सर्भर अझै सेटअप भएको छैन। सर्भरमा TURN कन्फिगर नभएसम्म कडा मोबाइल वा अस्पताल नेटवर्कमा कल नजोडिन सक्छ।',
+    'प्रत्यक्ष पियर-टु-पियर कलका लागि निःशुल्क सार्वजनिक STUN सर्भर प्रयोग भइरहेको छ। कडा मोबाइल वा अस्पताल फायरवालमा कहिलेकाहीँ प्रत्यक्ष कल नजोडिन सक्छ।',
   noRecordingNotice: 'कलहरू स्वतः रेकर्ड हुँदैनन्।',
   tabs: {
     chats: 'संवादहरू',
@@ -219,6 +221,8 @@ export const PHASE7_NE: Phase7Copy = {
     declined: 'कल अस्वीकार गरियो',
     missed: 'छुटेको कल',
     failed: 'कनेक्सन असफल भयो',
+    connectionFailedBody:
+      'प्रत्यक्ष पियर-टु-पियर कल जोड्न सकिएन। कृपया इन्टरनेट कनेक्सन जाँच गरी पुनः प्रयास गर्नुहोस्। कडा मोबाइल वा अस्पताल फायरवालले कहिलेकाहीँ प्रत्यक्ष कल रोक्न सक्छ।',
     accept: 'उठाउनुहोस्',
     decline: 'काट्नुहोस्',
     endCall: 'कल समाप्त गर्नुहोस्',

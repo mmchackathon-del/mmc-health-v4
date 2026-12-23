@@ -142,7 +142,22 @@ test('privacy-safe call notifications and TURN credential normalization protect 
   const unconfigured = normalizeTurnCredentialsResponse(null);
   assert.equal(unconfigured.configured, false);
   assert.equal(unconfigured.mode, 'stun_only');
-  assert.ok(unconfigured.iceServers.length >= 1);
+  assert.equal(unconfigured.notice, undefined);
+  const defaultUrls = unconfigured.iceServers.flatMap((s) =>
+    Array.isArray(s.urls) ? s.urls : [s.urls]
+  );
+  assert.ok(defaultUrls.includes('stun:stun.cloudflare.com:3478'));
+  assert.ok(defaultUrls.includes('stun:global.stun.twilio.com:3478'));
+  assert.ok(defaultUrls.includes('stun:stun.nextcloud.com:443'));
+
+  const invalid = normalizeTurnCredentialsResponse({
+    configured: true,
+    mode: 'ephemeral_hmac',
+    iceServers: [{ urls: 'http://invalid.example.com' }],
+  });
+  assert.equal(invalid.configured, false);
+  assert.equal(invalid.mode, 'stun_only');
+  assert.ok(invalid.iceServers.length >= 1);
 
   const configured = normalizeTurnCredentialsResponse({
     configured: true,

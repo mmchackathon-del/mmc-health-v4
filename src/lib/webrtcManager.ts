@@ -23,6 +23,8 @@ export class CareConnectWebRtcManager {
   private pendingCandidates: RTCIceCandidateInit[] = [];
   private facingMode: 'user' | 'environment' = 'user';
   private statsTimer: number | null = null;
+  private iceRestartAttempted = false;
+  private failedNotified = false;
   private callbacks: WebRtcCallbacks;
   private callType: CallType;
 
@@ -66,19 +68,59 @@ export class CareConnectWebRtcManager {
       if (!this.pc) return;
       const state = this.pc.connectionState;
       const quality = getIceConnectionQuality(this.pc.iceConnectionState);
-      this.callbacks.onConnectionStateChange(state, quality);
-      if (state === 'disconnected') {
-        try {
-          this.pc.restartIce();
-        } catch {
-          // Ignore if browser rejects restart while closing
-        }
+      if (state === 'connected') {
+        this.iceRestartAttempted = false;
+        this.failedNotified = false;
+        this.callbacks.onConnectionStateChange(state, quality);
+        return;
       }
+      if (state === 'disconnected') {
+        this.callbacks.onConnectionStateChange(state, 'reconnecting');
+        this.attemptIceRestartOnce();
+        return;
+      }
+      if (state === 'failed') {
+        if (!this.iceRestartAttempted) {
+          this.attemptIceRestartOnce();
+          this.callbacks.onConnectionStateChange('connecting', 'reconnecting');
+          return;
+        }
+        if (!this.failedNotified) {
+          this.failedNotified = true;
+          this.callbacks.onConnectionStateChange('failed', 'poor');
+        }
+        return;
+      }
+      this.callbacks.onConnectionStateChange(state, quality);
     };
 
     this.pc.oniceconnectionstatechange = () => {
       if (!this.pc) return;
-      const quality = getIceConnectionQuality(this.pc.iceConnectionState);
+      const iceState = this.pc.iceConnectionState;
+      const quality = getIceConnectionQuality(iceState);
+      if (iceState === 'connected' || iceState === 'completed') {
+        this.iceRestartAttempted = false;
+        this.failedNotified = false;
+        this.callbacks.onConnectionStateChange(this.pc.connectionState, quality);
+        return;
+      }
+      if (iceState === 'disconnected') {
+        this.callbacks.onConnectionStateChange(this.pc.connectionState, 'reconnecting');
+        this.attemptIceRestartOnce();
+        return;
+      }
+      if (iceState === 'failed') {
+        if (!this.iceRestartAttempted) {
+          this.attemptIceRestartOnce();
+          this.callbacks.onConnectionStateChange('connecting', 'reconnecting');
+          return;
+        }
+        if (!this.failedNotified) {
+          this.failedNotified = true;
+          this.callbacks.onConnectionStateChange('failed', 'poor');
+        }
+        return;
+      }
       this.callbacks.onConnectionStateChange(this.pc.connectionState, quality);
     };
 
@@ -199,6 +241,19 @@ export class CareConnectWebRtcManager {
     }
   }
 
+  private attemptIceRestartOnce(): void {
+    if (!this.pc || this.iceRestartAttempted) return;
+    if (this.pc.connectionState === 'closed' || this.pc.signalingState === 'closed') return;
+    this.iceRestartAttempted = true;
+    try {
+      if (typeof this.pc.restartIce === 'function') {
+        this.pc.restartIce();
+      }
+    } catch {
+      // Ignore if browser rejects restart while transitioning/closing
+    }
+  }
+
   dispose(): void {
     if (this.statsTimer !== null && typeof window !== 'undefined') {
       window.clearInterval(this.statsTimer);
@@ -209,6 +264,8 @@ export class CareConnectWebRtcManager {
     this.localStream = null;
     this.remoteStream = null;
     this.pendingCandidates = [];
+    this.iceRestartAttempted = false;
+    this.failedNotified = false;
     if (this.pc) {
       this.pc.ontrack = null;
       this.pc.onicecandidate = null;
