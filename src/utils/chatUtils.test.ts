@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import {
   buildPrivacySafeCallNotification,
   canTransitionCallStatus,
+  computeElapsedCallSeconds,
   countUnreadMessages,
   filterConversations,
   formatCallDuration,
   getIceConnectionQuality,
+  isValidCallSignalPayload,
   mergeMessagesIdempotently,
   normalizeTurnCredentialsResponse,
+  resolvePeerDisplayName,
   validateChatAttachment,
   validateChatMessageBody,
   validateVoiceFile,
@@ -168,3 +171,33 @@ test('privacy-safe call notifications and TURN credential normalization protect 
   assert.equal(configured.configured, true);
   assert.equal(configured.mode, 'ephemeral_hmac');
 });
+
+test('computeElapsedCallSeconds uses authoritative timestamps and stays 0 before connect', () => {
+  assert.equal(computeElapsedCallSeconds(null, Date.now()), 0);
+  assert.equal(computeElapsedCallSeconds(undefined, Date.now()), 0);
+  assert.equal(computeElapsedCallSeconds('invalid', Date.now()), 0);
+  const start = '2026-12-23T10:00:00.000Z';
+  const laterMs = Date.parse('2026-12-23T10:02:15.500Z');
+  assert.equal(computeElapsedCallSeconds(start, laterMs), 135);
+  assert.equal(computeElapsedCallSeconds(start, Date.parse('2026-12-23T09:59:00.000Z')), 0);
+  assert.equal(computeElapsedCallSeconds(start, laterMs, '2026-12-23T10:00:42.000Z'), 42);
+});
+
+test('resolvePeerDisplayName prefers real names and falls back cleanly by role', () => {
+  assert.equal(resolvePeerDisplayName('Dr. Aarti Thapa', 'doctor'), 'Dr. Aarti Thapa');
+  assert.equal(resolvePeerDisplayName('  Sita Rai  ', 'patient'), 'Sita Rai');
+  assert.equal(resolvePeerDisplayName('', 'doctor'), 'Doctor');
+  assert.equal(resolvePeerDisplayName(null, 'patient'), 'Patient');
+  assert.equal(resolvePeerDisplayName(' ', null), 'SwasthyaSetu Member');
+});
+
+test('isValidCallSignalPayload validates SDP, ICE candidate, and hangup signals', () => {
+  assert.equal(isValidCallSignalPayload('offer', { type: 'offer', sdp: 'v=0...' }), true);
+  assert.equal(isValidCallSignalPayload('renegotiate', { type: 'offer', sdp: 'v=0...' }), true);
+  assert.equal(isValidCallSignalPayload('answer', { type: 'answer', sdp: '' }), false);
+  assert.equal(isValidCallSignalPayload('ice_candidate', { candidate: 'candidate:1 1 udp' }), true);
+  assert.equal(isValidCallSignalPayload('ice_candidate', { candidate: 123 }), false);
+  assert.equal(isValidCallSignalPayload('hangup', {}), true);
+  assert.equal(isValidCallSignalPayload('offer', null), false);
+});
+

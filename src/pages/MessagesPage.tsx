@@ -34,6 +34,7 @@ import {
   removeRealtimeChannel,
   sendChatMessage,
   subscribeToConversation,
+  subscribeToUserConversations,
   uploadChatDocument,
   uploadVoiceMessage,
 } from '../lib/chatService';
@@ -81,8 +82,23 @@ export function MessagesPage() {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
+  const userConvsChanRef = useRef<RealtimeChannel | null>(null);
+  const selectedConvIdRef = useRef<string | null>(selectedConvId);
   const typingTimeoutRef = useRef<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    selectedConvIdRef.current = selectedConvId;
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (selectedConvId) {
+        url.searchParams.set('c', selectedConvId);
+      } else {
+        url.searchParams.delete('c');
+      }
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, [selectedConvId]);
 
   const selectedConv = useMemo(
     () => conversations.find((c) => c.id === selectedConvId) ?? null,
@@ -99,7 +115,7 @@ export function MessagesPage() {
     setLoading(true);
     const [convRes, histRes] = await Promise.all([
       fetchConversations(user.id),
-      fetchCallHistory(),
+      fetchCallHistory(user.id),
     ]);
     if (convRes.code === 'schema_pending' || histRes.code === 'schema_pending') {
       setSchemaPending(true);
@@ -114,10 +130,59 @@ export function MessagesPage() {
   }, [user, configured]);
 
   useEffect(() => {
-    if (user) {
-      void loadSidebar();
-    }
-  }, [user, loadSidebar]);
+    if (!user || !configured) return;
+    void loadSidebar();
+
+    removeRealtimeChannel(userConvsChanRef.current);
+    userConvsChanRef.current = subscribeToUserConversations(user.id, {
+      onConversationUpdate: (updated) => {
+        setConversations((prev) => {
+          const exists = prev.some((c) => c.id === updated.id);
+          if (!exists) {
+            void loadSidebar();
+            return prev;
+          }
+          return prev
+            .map((c) =>
+              c.id === updated.id
+                ? {
+                    ...c,
+                    last_message_at: updated.last_message_at,
+                    last_message_preview: updated.last_message_preview,
+                    updated_at: updated.updated_at,
+                  }
+                : c
+            )
+            .sort((a, b) => {
+              const am = Date.parse(a.last_message_at ?? a.created_at) || 0;
+              const bm = Date.parse(b.last_message_at ?? b.created_at) || 0;
+              return bm - am;
+            });
+        });
+      },
+      onNewMessage: (msg) => {
+        if (msg.sender_id === user.id || msg.message_type === 'call_event') return;
+        setConversations((prev) => {
+          const idx = prev.findIndex((c) => c.id === msg.conversation_id);
+          if (idx === -1) return prev;
+          const isOpen = selectedConvIdRef.current === msg.conversation_id;
+          return prev.map((c) =>
+            c.id === msg.conversation_id
+              ? {
+                  ...c,
+                  unread_count: isOpen ? 0 : (c.unread_count ?? 0) + 1,
+                }
+              : c
+          );
+        });
+      },
+    });
+
+    return () => {
+      removeRealtimeChannel(userConvsChanRef.current);
+      userConvsChanRef.current = null;
+    };
+  }, [user, configured, loadSidebar]);
 
   // Load selected conversation messages + subscribe to Realtime channel
   useEffect(() => {
@@ -133,6 +198,9 @@ export function MessagesPage() {
       if (cancelled) return;
       if (res.ok && res.data) {
         setMessages(res.data);
+        setConversations((prev) =>
+          prev.map((c) => (c.id === selectedConvId ? { ...c, unread_count: 0 } : c))
+        );
         void markConversationRead(selectedConvId, user.id);
       }
       setMessagesLoading(false);
@@ -419,7 +487,15 @@ export function MessagesPage() {
                           }`}
                         >
                           <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-soft text-sm font-bold text-teal">
-                            {(conv.peer_name ?? 'C').slice(0, 1).toUpperCase()}
+                            {conv.peer_avatar_url && conv.peer_avatar_url.startsWith('https://') ? (
+                              <img
+                                src={conv.peer_avatar_url}
+                                alt={conv.peer_name ?? 'Participant'}
+                                className="h-11 w-11 rounded-full object-cover"
+                              />
+                            ) : (
+                              (conv.peer_name ?? 'C').slice(0, 1).toUpperCase()
+                            )}
                             <span
                               aria-hidden="true"
                               className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-surface ${
@@ -433,8 +509,8 @@ export function MessagesPage() {
                                 {conv.peer_name}
                               </span>
                               {(conv.unread_count ?? 0) > 0 && (
-                                <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-on-brand">
-                                  {conv.unread_count}
+                                <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-on-brand tabular-nums">
+                                  {(conv.unread_count ?? 0) > 99 ? '99+' : conv.unread_count}
                                 </span>
                               )}
                             </div>
@@ -462,20 +538,28 @@ export function MessagesPage() {
                       className="rounded-xl border border-border bg-surface-subtle p-3 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                        <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-ink">
                           {isMissed ? (
-                            <PhoneMissed className="h-3.5 w-3.5 text-emergency" aria-hidden="true" />
+                            <PhoneMissed className="h-3.5 w-3.5 shrink-0 text-emergency" aria-hidden="true" />
                           ) : isOutgoing ? (
-                            <PhoneOutgoing className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                            <PhoneOutgoing className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
                           ) : (
-                            <PhoneIncoming className="h-3.5 w-3.5 text-teal" aria-hidden="true" />
+                            <PhoneIncoming className="h-3.5 w-3.5 shrink-0 text-teal" aria-hidden="true" />
                           )}
-                          {item.call_type === 'video' ? p7.history.videoLabel : p7.history.audioLabel}
+                          <span className="truncate">
+                            {item.peer_name ??
+                              (item.call_type === 'video'
+                                ? p7.history.videoLabel
+                                : p7.history.audioLabel)}
+                          </span>
                         </span>
-                        <span className="text-ink-muted">{item.status}</span>
+                        <span className="shrink-0 capitalize text-ink-muted">{item.status}</span>
                       </div>
                       <p className="mt-1 text-ink-muted">
-                        {p7.history.durationLabel}: {formatCallDuration(item.duration_seconds)} ·{' '}
+                        {item.call_type === 'video' ? p7.history.videoLabel : p7.history.audioLabel} ·{' '}
+                        {p7.history.durationLabel}: {formatCallDuration(item.duration_seconds)}
+                      </p>
+                      <p className="mt-0.5 text-ink-muted">
                         {new Date(item.started_at).toLocaleString()}
                       </p>
                       {item.appointment_id && (
@@ -522,6 +606,17 @@ export function MessagesPage() {
                   >
                     <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   </button>
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-soft text-xs font-bold text-teal">
+                    {selectedConv.peer_avatar_url && selectedConv.peer_avatar_url.startsWith('https://') ? (
+                      <img
+                        src={selectedConv.peer_avatar_url}
+                        alt={selectedConv.peer_name ?? 'Participant'}
+                        className="h-9 w-9 rounded-full object-cover"
+                      />
+                    ) : (
+                      (selectedConv.peer_name ?? 'C').slice(0, 1).toUpperCase()
+                    )}
+                  </div>
                   <div className="min-w-0">
                     <h2 className="truncate text-base font-semibold text-ink">
                       {selectedConv.peer_name}
@@ -546,6 +641,8 @@ export function MessagesPage() {
                         conversationId: selectedConv.id,
                         callType: 'audio',
                         peerLabel: selectedConv.peer_name ?? 'Consultation',
+                        peerAvatarUrl: selectedConv.peer_avatar_url,
+                        peerRole: selectedConv.peer_role,
                         appointmentId: selectedConv.appointment_id,
                       })
                     }
@@ -562,6 +659,8 @@ export function MessagesPage() {
                         conversationId: selectedConv.id,
                         callType: 'video',
                         peerLabel: selectedConv.peer_name ?? 'Consultation',
+                        peerAvatarUrl: selectedConv.peer_avatar_url,
+                        peerRole: selectedConv.peer_role,
                         appointmentId: selectedConv.appointment_id,
                       })
                     }

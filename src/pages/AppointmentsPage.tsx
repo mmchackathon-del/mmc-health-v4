@@ -2,16 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bell, Calendar, Check, Stethoscope, Video } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import {
   fetchMyAppointments,
-  fetchMyNotifications,
-  markNotificationRead,
   transitionAppointmentStatus,
 } from '../lib/doctorAppointmentService';
 import type {
   AppointmentRecord,
   AppointmentStatus,
-  UserNotificationRecord,
 } from '../types/database';
 import { getAppointmentStatusBadgeTone } from '../utils/appointmentUtils';
 import { formatKathmanduDateTime } from '../utils/kathmanduTime';
@@ -21,11 +19,11 @@ import { AccessibleModal } from '../components/ui/Overlay';
 import { ProtectedRoute } from '../components/shared/ProtectedRoute';
 
 export function AppointmentsPage() {
-  const { p4, language, pushToast } = useApp();
+  const { p4, p7, language, pushToast } = useApp();
   const { user } = useAuth();
+  const { notifications, markRead, openNotification } = useNotifications();
   const [loading, setLoading] = useState(true);
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([]);
-  const [notifications, setNotifications] = useState<UserNotificationRecord[]>([]);
   const [schemaPending, setSchemaPending] = useState(false);
 
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
@@ -36,19 +34,13 @@ export function AppointmentsPage() {
 
   const loadData = async () => {
     setLoading(true);
-    const [apptRes, notifRes] = await Promise.all([
-      fetchMyAppointments(),
-      fetchMyNotifications(),
-    ]);
+    const apptRes = await fetchMyAppointments();
     if (apptRes.ok && apptRes.data) {
       setAppointments(apptRes.data);
       setSchemaPending(false);
     } else if (apptRes.code === 'schema_pending') {
       setAppointments([]);
       setSchemaPending(true);
-    }
-    if (notifRes.ok && notifRes.data) {
-      setNotifications(notifRes.data);
     }
     setLoading(false);
   };
@@ -96,12 +88,7 @@ export function AppointmentsPage() {
   };
 
   const handleMarkRead = async (id: string) => {
-    const res = await markNotificationRead(id);
-    if (res.ok) {
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n))
-      );
-    }
+    await markRead(id);
   };
 
   return (
@@ -199,7 +186,9 @@ export function AppointmentsPage() {
                           <div>
                             <p className="font-mono text-xs text-ink-muted">{appt.reference_code}</p>
                             <h2 className="mt-1 text-lg font-semibold text-ink">
-                              {appt.doctor_profile?.full_name ?? 'Verified Clinician'}
+                              {isDoctorActor
+                                ? (appt.patient_profile?.display_name ?? 'Patient')
+                                : (appt.doctor_profile?.full_name ?? 'Verified Clinician')}
                             </h2>
                             <p className="mt-1 text-sm font-medium text-brand tabular-nums">
                               {formatKathmanduDateTime(appt.scheduled_start, language)}
@@ -277,21 +266,27 @@ export function AppointmentsPage() {
                 <p className="mt-3 text-sm text-ink-muted">{p4.appointments.notificationsEmpty}</p>
               ) : (
                 <ul className="mt-4 space-y-3">
-                  {notifications.map((n) => (
+                  {notifications.slice(0, 8).map((n) => (
                     <li
                       key={n.id}
                       className={`rounded-lg border p-3 text-xs ${
                         n.read_at ? 'border-border bg-canvas' : 'border-brand/35 bg-brand-soft/60'
                       }`}
                     >
-                      <p className="font-semibold text-ink">{n.title}</p>
-                      <p className="mt-1 text-ink-secondary">{n.body}</p>
+                      <button
+                        type="button"
+                        onClick={() => void openNotification(n)}
+                        className="w-full text-left cursor-pointer"
+                      >
+                        <p className="font-semibold text-ink">{n.title}</p>
+                        <p className="mt-1 text-ink-secondary">{n.body}</p>
+                      </button>
                       <div className="mt-2 flex items-center justify-between text-ink-muted">
                         <span>{formatKathmanduDateTime(n.created_at, language)}</span>
                         {!n.read_at ? (
                           <button
                             type="button"
-                            onClick={() => handleMarkRead(n.id)}
+                            onClick={() => void handleMarkRead(n.id)}
                             className="inline-flex items-center gap-1 font-medium text-brand hover:underline cursor-pointer"
                           >
                             <Check className="h-3 w-3" aria-hidden="true" />
@@ -303,6 +298,11 @@ export function AppointmentsPage() {
                   ))}
                 </ul>
               )}
+              <div className="mt-4 border-t border-border pt-3">
+                <AppLink to="/notifications" className="text-xs font-semibold text-brand hover:underline">
+                  {p7.notifications.viewAll}
+                </AppLink>
+              </div>
             </div>
           </aside>
         </div>

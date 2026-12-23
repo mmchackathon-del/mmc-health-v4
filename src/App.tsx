@@ -7,6 +7,7 @@ import { Suspense, lazy } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthProvider } from './context/AuthContext';
 import { CallProvider } from './context/CallContext';
+import { NotificationProvider } from './context/NotificationContext';
 import { PatientGeminiKeyProvider } from './context/PatientGeminiKeyContext';
 import { CallOverlay } from './components/chat/CallOverlay';
 import { Layout } from './components/layout/Layout';
@@ -71,6 +72,9 @@ const MaternalCarePage = lazy(() =>
 );
 const MessagesPage = lazy(() =>
   import('./pages/MessagesPage').then((m) => ({ default: m.MessagesPage }))
+);
+const NotificationsPage = lazy(() =>
+  import('./pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage }))
 );
 const AiAssistantPage = lazy(() =>
   import('./pages/AiAssistantPage').then((m) => ({ default: m.AiAssistantPage }))
@@ -180,6 +184,8 @@ function RouteRenderer() {
       return <MaternalCarePage />;
     case '/messages':
       return <MessagesPage />;
+    case '/notifications':
+      return <NotificationsPage />;
     case '/ai-assistant':
       return <AiAssistantPage />;
     case '/records':
@@ -236,7 +242,9 @@ export default function App() {
         <AuthProvider>
           <PatientGeminiKeyProvider>
             <CallProvider>
-              <AppShell />
+              <NotificationProvider>
+                <AppShell />
+              </NotificationProvider>
             </CallProvider>
           </PatientGeminiKeyProvider>
         </AuthProvider>

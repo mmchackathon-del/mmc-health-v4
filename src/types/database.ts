@@ -296,6 +296,11 @@ export interface AppointmentRecord {
   created_at: string;
   updated_at: string;
   doctor_profile?: Partial<DoctorProfileRecord> | null;
+  patient_profile?: {
+    user_id: string;
+    display_name: string;
+    avatar_url?: string | null;
+  } | null;
 }
 
 export interface AppointmentStatusHistoryRecord {
@@ -323,11 +328,25 @@ export interface AppointmentDocumentRecord {
 export interface UserNotificationRecord {
   id: string;
   user_id: string;
-  category: 'appointment' | 'verification' | 'system' | 'medication' | 'prescription' | 'follow_up' | 'record' | 'message' | 'call';
+  sender_id?: string | null;
+  category:
+    | 'appointment'
+    | 'verification'
+    | 'system'
+    | 'medication'
+    | 'prescription'
+    | 'follow_up'
+    | 'record'
+    | 'message'
+    | 'call'
+    | 'support';
   event_type: string;
   title: string;
   body: string;
   related_appointment_id: string | null;
+  related_conversation_id?: string | null;
+  related_call_session_id?: string | null;
+  related_route?: string | null;
   channel?: 'in_app' | 'web_push' | 'email';
   delivery_status?: 'pending' | 'sent' | 'delivered' | 'failed' | 'suppressed';
   dedupe_key?: string | null;
@@ -338,6 +357,16 @@ export interface UserNotificationRecord {
   privacy_preview_redacted?: boolean;
   read_at: string | null;
   created_at: string;
+  // Hydrated client display metadata
+  sender_name?: string | null;
+  sender_avatar_url?: string | null;
+}
+
+export interface AuthorizedPeerProfile {
+  user_id: string;
+  display_name: string;
+  avatar_url: string | null;
+  role: 'patient' | 'doctor' | 'admin';
 }
 
 export interface TimeSlotInterval {
@@ -758,6 +787,7 @@ export interface ConversationRecord {
   updated_at: string;
   // Hydrated display metadata (never exposes unauthorized PII)
   peer_name?: string;
+  peer_avatar_url?: string | null;
   peer_role?: 'patient' | 'doctor';
   peer_user_id?: string;
   unread_count?: number;
@@ -809,6 +839,11 @@ export interface CallSessionRecord {
   recording_enabled: boolean;
   created_at: string;
   updated_at: string;
+  // Hydrated display metadata
+  peer_name?: string;
+  peer_avatar_url?: string | null;
+  peer_role?: 'patient' | 'doctor';
+  peer_user_id?: string;
 }
 
 export interface CallParticipantRecord {

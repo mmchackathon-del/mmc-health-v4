@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import { fetchAdminOverviewCounts } from '../lib/authService';
 import { calculateProfileCompletion, hasVerifiedDoctorPrivileges } from '../utils/authValidation';
 import { AppLink } from '../components/ui/Button';
@@ -49,9 +50,11 @@ import { DoctorPrescriptionsPanel } from '../components/doctor/DoctorClinicalPan
 export function PatientDashboardPage() {
   const { language, p2, p4, p5, p7 } = useApp();
   const { account, user, roles } = useAuth();
+  const { notifications, unreadCount, openNotification } = useNotifications();
   const displayName = account?.profile.display_name ?? user?.email ?? '';
   const completion = calculateProfileCompletion(account?.profile ?? null);
   const canApplyAsDoctor = !roles.includes('doctor') && !roles.includes('admin');
+  const recentNotifications = notifications.slice(0, 2);
 
   return (
     <ProtectedRoute requiredRole="patient" redirectToPrimaryDashboard>
@@ -148,12 +151,41 @@ export function PatientDashboardPage() {
               {language === 'ne' ? 'भण्डार खोल्नुहोस्' : 'Open Vault'}
             </AppLink>
           </div>
-          <div className="rounded-xl border border-border bg-surface-subtle/60 p-5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface text-teal">
-              <Activity className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <h2 className="mt-3 text-base font-semibold text-ink">{p2.dashboards.notificationsTitle}</h2>
-            <p className="mt-1.5 text-sm text-ink-muted">{p2.dashboards.notificationsEmpty}</p>
+          <div className="flex flex-col justify-between rounded-xl border border-border bg-surface p-5">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-soft text-teal">
+                  <Activity className="h-5 w-5" aria-hidden="true" />
+                </span>
+                {unreadCount > 0 && (
+                  <span className="rounded-full bg-emergency px-2 py-0.5 text-xs font-bold text-white tabular-nums">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </div>
+              <h2 className="mt-3 text-base font-semibold text-ink">{p2.dashboards.notificationsTitle}</h2>
+              {recentNotifications.length === 0 ? (
+                <p className="mt-1.5 text-sm text-ink-muted">{p2.dashboards.notificationsEmpty}</p>
+              ) : (
+                <ul className="mt-2 space-y-1.5">
+                  {recentNotifications.map((n) => (
+                    <li key={n.id}>
+                      <button
+                        type="button"
+                        onClick={() => void openNotification(n)}
+                        className="w-full truncate text-left text-xs font-medium text-ink-secondary hover:text-brand cursor-pointer"
+                      >
+                        {!n.read_at ? '• ' : ''}
+                        {n.title}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <AppLink to="/notifications" variant="outline" size="sm" className="mt-4 w-fit">
+              {p7.notifications.viewAll}
+            </AppLink>
           </div>
         </section>
 

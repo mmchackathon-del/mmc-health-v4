@@ -216,7 +216,9 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
                 </h1>
                 <p className="mt-2 text-sm font-semibold text-brand tabular-nums">
                   {formatKathmanduDateTime(appt.scheduled_start, language)} —{' '}
-                  {appt.doctor_profile?.full_name ?? 'Verified Clinician'}
+                  {user?.id === appt.doctor_id
+                    ? (appt.patient_profile?.display_name ?? 'Patient')
+                    : (appt.doctor_profile?.full_name ?? 'Verified Clinician')}
                 </p>
               </div>
               <span
@@ -275,10 +277,15 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
                         pushToast({ title: res.error ?? 'Could not start audio call.', tone: 'error' });
                         return;
                       }
+                      const isDoctorActor = user.id === appt.doctor_id;
                       await startCall({
                         conversationId: res.data.id,
                         callType: 'audio',
-                        peerLabel: appt.doctor_profile?.full_name ?? 'Consultation',
+                        peerLabel: isDoctorActor
+                          ? (appt.patient_profile?.display_name ?? 'Patient')
+                          : (appt.doctor_profile?.full_name ?? 'Doctor'),
+                        peerAvatarUrl: isDoctorActor ? appt.patient_profile?.avatar_url : null,
+                        peerRole: isDoctorActor ? 'patient' : 'doctor',
                         appointmentId: appt.id,
                       });
                     }}
@@ -301,10 +308,15 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
                         pushToast({ title: res.error ?? 'Could not start video call.', tone: 'error' });
                         return;
                       }
+                      const isDoctorActor = user.id === appt.doctor_id;
                       await startCall({
                         conversationId: res.data.id,
                         callType: 'video',
-                        peerLabel: appt.doctor_profile?.full_name ?? 'Consultation',
+                        peerLabel: isDoctorActor
+                          ? (appt.patient_profile?.display_name ?? 'Patient')
+                          : (appt.doctor_profile?.full_name ?? 'Doctor'),
+                        peerAvatarUrl: isDoctorActor ? appt.patient_profile?.avatar_url : null,
+                        peerRole: isDoctorActor ? 'patient' : 'doctor',
                         appointmentId: appt.id,
                       });
                     }}

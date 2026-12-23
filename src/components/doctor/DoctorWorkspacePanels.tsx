@@ -454,7 +454,12 @@ export function DoctorRequestsPanel() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-mono text-xs text-ink-muted">{appt.reference_code}</p>
-                  <p className="text-sm font-semibold text-ink">
+                  {appt.patient_profile?.display_name && (
+                    <p className="text-sm font-semibold text-ink">
+                      {appt.patient_profile.display_name}
+                    </p>
+                  )}
+                  <p className="text-xs font-medium text-brand tabular-nums">
                     {formatKathmanduDateTime(appt.scheduled_start, language)}
                   </p>
                 </div>

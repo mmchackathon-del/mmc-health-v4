@@ -6,6 +6,7 @@ import { Footer } from './Footer';
 import { AccessibleModal, ToastViewport } from '../ui/Overlay';
 import { AppLink, Button } from '../ui/Button';
 import { PortalGuideWidget } from '../shared/PortalGuideWidget';
+import { NotificationPopupViewport } from '../notifications/NotificationPopupViewport';
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { t, p2, easyMode, setEasyMode } = useApp();
@@ -48,6 +49,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </main>
       <Footer />
       <PortalGuideWidget />
+      <NotificationPopupViewport />
       <ToastViewport />
 
       <AccessibleModal

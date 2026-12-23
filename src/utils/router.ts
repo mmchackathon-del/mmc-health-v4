@@ -13,6 +13,7 @@ export type RoutePath =
   | '/medicines'
   | '/maternal-care'
   | '/messages'
+  | '/notifications'
   | '/ai-assistant'
   | '/records'
   | '/signin'
@@ -50,6 +51,7 @@ export const KNOWN_ROUTES: readonly RoutePath[] = [
   '/medicines',
   '/maternal-care',
   '/messages',
+  '/notifications',
   '/ai-assistant',
   '/records',
   '/signin',

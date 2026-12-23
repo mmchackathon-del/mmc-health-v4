@@ -2,6 +2,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from './supabase';
 import type { ServiceResult } from './authService';
 import type {
+  AuthorizedPeerProfile,
   CallSessionRecord,
   CallSignalRecord,
   CallSignalType,
@@ -15,7 +16,9 @@ import type {
 } from '../types/database';
 import {
   buildDefaultStunIceServers,
+  countUnreadMessages,
   normalizeTurnCredentialsResponse,
+  resolvePeerDisplayName,
   validateChatAttachment,
   validateChatMessageBody,
   validateVoiceFile,
@@ -54,6 +57,73 @@ function safeFileSegment(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9._-]/g, '_').slice(0, 80) || 'file';
 }
 
+/**
+ * Resolves ONLY authorized display names, https avatars, and roles for peer IDs.
+ * Uses the SECURITY DEFINER RPC `get_authorized_peer_profiles` (migration 0014)
+ * and safely falls back to verified `doctor_profiles` if migration 0014 is pending.
+ * Never queries the non-existent `user_profiles` table and never leaks PII.
+ */
+export async function fetchAuthorizedPeerProfiles(
+  peerIds: string[]
+): Promise<Map<string, AuthorizedPeerProfile>> {
+  const result = new Map<string, AuthorizedPeerProfile>();
+  if (!isSupabaseConfigured || !supabase) return result;
+  const uniqueIds = Array.from(new Set(peerIds.filter((id) => Boolean(id && id.trim()))));
+  if (uniqueIds.length === 0) return result;
+
+  try {
+    const rpcRes = await supabase.rpc('get_authorized_peer_profiles', {
+      p_peer_ids: uniqueIds,
+    });
+    if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+      for (const row of rpcRes.data as AuthorizedPeerProfile[]) {
+        if (row?.user_id) {
+          result.set(row.user_id, {
+            user_id: row.user_id,
+            display_name: resolvePeerDisplayName(row.display_name, row.role),
+            avatar_url:
+              typeof row.avatar_url === 'string' && row.avatar_url.startsWith('https://')
+                ? row.avatar_url
+                : null,
+            role: row.role,
+          });
+        }
+      }
+      return result;
+    }
+  } catch {
+    // Fall through to doctor_profiles fallback
+  }
+
+  try {
+    const { data } = await supabase
+      .from('doctor_profiles')
+      .select('user_id, full_name, photo_url')
+      .in('user_id', uniqueIds);
+    for (const row of (data ?? []) as Array<{
+      user_id: string;
+      full_name: string | null;
+      photo_url: string | null;
+    }>) {
+      if (row.user_id && row.full_name) {
+        result.set(row.user_id, {
+          user_id: row.user_id,
+          display_name: resolvePeerDisplayName(row.full_name, 'doctor'),
+          avatar_url:
+            typeof row.photo_url === 'string' && row.photo_url.startsWith('https://')
+              ? row.photo_url
+              : null,
+          role: 'doctor',
+        });
+      }
+    }
+  } catch {
+    // Safe empty map fallback
+  }
+
+  return result;
+}
+
 export async function fetchConversations(
   currentUserId: string
 ): Promise<ServiceResult<ConversationRecord[]>> {
@@ -71,25 +141,37 @@ export async function fetchConversations(
   const list = (convs ?? []) as ConversationRecord[];
   if (list.length === 0) return { ok: true, data: [] };
 
+  const convIds = list.map((c) => c.id);
   const peerIds = Array.from(
     new Set(list.map((c) => (c.patient_id === currentUserId ? c.doctor_id : c.patient_id)))
   );
 
-  const [profilesRes, membersRes] = await Promise.all([
-    supabase.from('user_profiles').select('user_id, full_name').in('user_id', peerIds),
+  const [peerMap, membersRes, unreadMsgsRes] = await Promise.all([
+    fetchAuthorizedPeerProfiles(peerIds),
     supabase
       .from('conversation_members')
       .select('conversation_id, last_read_at')
       .eq('user_id', currentUserId),
+    supabase
+      .from('messages')
+      .select('id, conversation_id, sender_id, message_type, delivery_status, created_at')
+      .in('conversation_id', convIds)
+      .neq('sender_id', currentUserId)
+      .neq('delivery_status', 'read')
+      .order('created_at', { ascending: false })
+      .limit(500),
   ]);
 
-  const nameMap = new Map<string, string>();
-  for (const p of (profilesRes.data ?? []) as Array<{ user_id: string; full_name: string | null }>) {
-    if (p.full_name) nameMap.set(p.user_id, p.full_name);
-  }
   const readMap = new Map<string, string | null>();
   for (const m of (membersRes.data ?? []) as Array<{ conversation_id: string; last_read_at: string | null }>) {
     readMap.set(m.conversation_id, m.last_read_at);
+  }
+
+  const msgsByConv = new Map<string, ChatMessageRecord[]>();
+  for (const m of (unreadMsgsRes.data ?? []) as ChatMessageRecord[]) {
+    const arr = msgsByConv.get(m.conversation_id) ?? [];
+    arr.push(m);
+    msgsByConv.set(m.conversation_id, arr);
   }
 
   return {
@@ -97,13 +179,17 @@ export async function fetchConversations(
     data: list.map((c) => {
       const peerId = c.patient_id === currentUserId ? c.doctor_id : c.patient_id;
       const peerRole = c.patient_id === currentUserId ? 'doctor' : 'patient';
+      const peer = peerMap.get(peerId);
+      const lastReadAt = readMap.get(c.id) ?? null;
+      const unreadCount = countUnreadMessages(msgsByConv.get(c.id) ?? [], currentUserId, lastReadAt);
       return {
         ...c,
         peer_user_id: peerId,
         peer_role: peerRole,
-        peer_name: nameMap.get(peerId) ?? (peerRole === 'doctor' ? 'Doctor' : 'Patient'),
-        last_read_at: readMap.get(c.id) ?? null,
-        unread_count: 0,
+        peer_name: resolvePeerDisplayName(peer?.display_name, peerRole),
+        peer_avatar_url: peer?.avatar_url ?? null,
+        last_read_at: lastReadAt,
+        unread_count: unreadCount,
       };
     }),
   };
@@ -317,7 +403,9 @@ export async function createSignedChatMediaUrl(
   return { ok: true, data: data.signedUrl };
 }
 
-export async function fetchCallHistory(): Promise<ServiceResult<CallSessionRecord[]>> {
+export async function fetchCallHistory(
+  currentUserId?: string | null
+): Promise<ServiceResult<CallSessionRecord[]>> {
   if (!isSupabaseConfigured || !supabase) {
     return { ok: false, code: 'not_configured', error: NOT_CONFIGURED_MSG, data: [] };
   }
@@ -327,7 +415,50 @@ export async function fetchCallHistory(): Promise<ServiceResult<CallSessionRecor
     .order('started_at', { ascending: false })
     .limit(50);
   if (error) return handleError(error, []);
-  return { ok: true, data: (data ?? []) as CallSessionRecord[] };
+  const sessions = (data ?? []) as CallSessionRecord[];
+  if (sessions.length === 0 || !currentUserId) return { ok: true, data: sessions };
+
+  const peerIds = Array.from(
+    new Set(sessions.map((s) => (s.initiated_by === currentUserId ? s.recipient_id : s.initiated_by)))
+  );
+  const peerMap = await fetchAuthorizedPeerProfiles(peerIds);
+
+  return {
+    ok: true,
+    data: sessions.map((s) => {
+      const peerId = s.initiated_by === currentUserId ? s.recipient_id : s.initiated_by;
+      const peer = peerMap.get(peerId);
+      const role = peer?.role === 'doctor' ? 'doctor' : peer?.role === 'patient' ? 'patient' : undefined;
+      return {
+        ...s,
+        peer_user_id: peerId,
+        peer_role: role,
+        peer_name: resolvePeerDisplayName(peer?.display_name, role),
+        peer_avatar_url: peer?.avatar_url ?? null,
+      };
+    }),
+  };
+}
+
+/**
+ * Fetches existing call signals written before the recipient subscribed
+ * (prevents missed offers and early ICE candidates causing "Connecting..." hangs).
+ */
+export async function fetchCallSignals(
+  callSessionId: string,
+  currentUserId: string
+): Promise<ServiceResult<CallSignalRecord[]>> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, code: 'not_configured', error: NOT_CONFIGURED_MSG, data: [] };
+  }
+  const { data, error } = await supabase
+    .from('call_signals')
+    .select('*')
+    .eq('call_session_id', callSessionId)
+    .eq('recipient_id', currentUserId)
+    .order('created_at', { ascending: true });
+  if (error) return handleError(error, []);
+  return { ok: true, data: (data ?? []) as CallSignalRecord[] };
 }
 
 export async function startCallSession(params: {
@@ -498,11 +629,12 @@ export function subscribeToConversation(
 export function subscribeToCallSignals(
   callSessionId: string,
   currentUserId: string,
-  onSignal: (signal: CallSignalRecord) => void
+  onSignal: (signal: CallSignalRecord) => void,
+  onStatusChange?: (status: string) => void
 ): RealtimeChannel | null {
   if (!isSupabaseConfigured || !supabase) return null;
   return supabase
-    .channel(`call-sig:${callSessionId}`)
+    .channel(`call-sig:${callSessionId}:${currentUserId}`)
     .on(
       'postgres_changes',
       {
@@ -518,7 +650,9 @@ export function subscribeToCallSignals(
         }
       }
     )
-    .subscribe();
+    .subscribe((status) => {
+      onStatusChange?.(status);
+    });
 }
 
 export function subscribeToIncomingCalls(
@@ -526,6 +660,7 @@ export function subscribeToIncomingCalls(
   handlers: {
     onIncomingCall: (session: CallSessionRecord) => void;
     onCallUpdate: (session: CallSessionRecord) => void;
+    onStatusChange?: (status: string) => void;
   }
 ): RealtimeChannel | null {
   if (!isSupabaseConfigured || !supabase) return null;
@@ -556,6 +691,54 @@ export function subscribeToIncomingCalls(
         const row = payload.new as CallSessionRecord | undefined;
         if (row && (row.initiated_by === currentUserId || row.recipient_id === currentUserId)) {
           handlers.onCallUpdate(row);
+        }
+      }
+    )
+    .subscribe((status) => {
+      handlers.onStatusChange?.(status);
+    });
+}
+
+/**
+ * Listens for conversation updates and new messages across all threads the
+ * current user participates in (RLS enforces membership server-side) so
+ * sidebar previews and unread counts stay live without manual refresh.
+ */
+export function subscribeToUserConversations(
+  currentUserId: string,
+  handlers: {
+    onConversationUpdate: (conversation: ConversationRecord) => void;
+    onNewMessage: (message: ChatMessageRecord) => void;
+  }
+): RealtimeChannel | null {
+  if (!isSupabaseConfigured || !supabase) return null;
+  return supabase
+    .channel(`user-convs:${currentUserId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'conversations',
+      },
+      (payload) => {
+        const conv = payload.new as ConversationRecord | undefined;
+        if (conv && (conv.patient_id === currentUserId || conv.doctor_id === currentUserId)) {
+          handlers.onConversationUpdate(conv);
+        }
+      }
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages',
+      },
+      (payload) => {
+        const msg = payload.new as ChatMessageRecord | undefined;
+        if (msg) {
+          handlers.onNewMessage(msg);
         }
       }
     )

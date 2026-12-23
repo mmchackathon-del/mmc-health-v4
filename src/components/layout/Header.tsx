@@ -7,6 +7,7 @@ import { getDashboardRouteForRoles } from '../../utils/authValidation';
 import { AppLink } from '../ui/Button';
 import { SwasthyaSetuLogo } from '../brand/SwasthyaSetuLogo';
 import { AccountMenu } from './AccountMenu';
+import { NotificationBell } from '../notifications/NotificationBell';
 
 export function Header() {
   const { currentPath, language, setLanguage, theme, toggleTheme, t, p2, p6, p7, p8 } = useApp();
@@ -240,7 +241,10 @@ export function Header() {
               className="h-11 w-11 shrink-0 rounded-full border border-border bg-surface-subtle"
             />
           ) : user ? (
-            <AccountMenu />
+            <>
+              <NotificationBell />
+              <AccountMenu />
+            </>
           ) : (
             <div className="hidden items-center gap-2 lg:flex">
               <AppLink

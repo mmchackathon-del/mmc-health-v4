@@ -1,4 +1,5 @@
 import type {
+  CallSignalType,
   CallStatus,
   CallType,
   ChatMessageRecord,
@@ -320,6 +321,72 @@ export function detectMediaCapabilities(): {
       typeof HTMLMediaElement !== 'undefined' &&
       'setSinkId' in HTMLMediaElement.prototype,
   };
+}
+
+export type CallDisplayState =
+  | 'idle'
+  | 'calling'
+  | 'ringing'
+  | 'connecting'
+  | 'connected'
+  | 'reconnecting'
+  | 'failed'
+  | 'rejected'
+  | 'missed'
+  | 'ended';
+
+/**
+ * Computes elapsed call seconds strictly from authoritative timestamps.
+ * Returns 0 while calling, ringing, connecting, or before connectedAtIso exists.
+ */
+export function computeElapsedCallSeconds(
+  connectedAtIso: string | null | undefined,
+  nowMs: number = Date.now(),
+  endedAtIso?: string | null
+): number {
+  if (!connectedAtIso) return 0;
+  const startMs = Date.parse(connectedAtIso);
+  if (!Number.isFinite(startMs)) return 0;
+  const endMs = endedAtIso ? Date.parse(endedAtIso) : nowMs;
+  if (!Number.isFinite(endMs) || endMs <= startMs) return 0;
+  return Math.floor((endMs - startMs) / 1000);
+}
+
+/**
+ * Resolves a human-readable peer display name without showing generic
+ * placeholder strings when a real authorized name is available.
+ */
+export function resolvePeerDisplayName(
+  name: string | null | undefined,
+  role?: 'patient' | 'doctor' | 'admin' | null
+): string {
+  const cleaned = (name ?? '').trim();
+  if (cleaned && cleaned.length >= 2) {
+    return cleaned.slice(0, 120);
+  }
+  if (role === 'doctor') return 'Doctor';
+  if (role === 'patient') return 'Patient';
+  return 'SwasthyaSetu Member';
+}
+
+/**
+ * Validates incoming WebRTC signaling payloads before applying to RTCPeerConnection.
+ */
+export function isValidCallSignalPayload(
+  type: CallSignalType,
+  payload: Record<string, unknown> | null | undefined
+): boolean {
+  if (!payload || typeof payload !== 'object') return false;
+  if (type === 'offer' || type === 'answer' || type === 'renegotiate') {
+    return typeof payload.sdp === 'string' && payload.sdp.length > 0;
+  }
+  if (type === 'ice_candidate') {
+    return typeof payload.candidate === 'string';
+  }
+  if (type === 'hangup') {
+    return true;
+  }
+  return false;
 }
 
 export function mapMediaErrorToFriendlyMessage(err: unknown): string {

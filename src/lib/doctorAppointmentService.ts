@@ -23,6 +23,7 @@ import {
   validateSupportingFile,
 } from '../utils/appointmentUtils';
 import { sanitizeSingleLine } from '../utils/validation';
+import { fetchAuthorizedPeerProfiles } from './chatService';
 
 const NOT_CONFIGURED_MSG =
   'Supabase database is not configured yet. Connect VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY and run migrations 0003 and 0013.';
@@ -448,7 +449,25 @@ export async function fetchMyAppointments(): Promise<ServiceResult<AppointmentRe
     .select('*, doctor_profile:doctor_profiles(user_id, full_name, specialization, hospital_affiliation, slug, verification_status)')
     .order('scheduled_start', { ascending: false });
   if (error) return handleError(error, []);
-  return { ok: true, data: (data ?? []) as unknown as AppointmentRecord[] };
+  const rows = (data ?? []) as unknown as AppointmentRecord[];
+  const patientIds = Array.from(new Set(rows.map((r) => r.patient_id).filter(Boolean)));
+  const peerMap = await fetchAuthorizedPeerProfiles(patientIds);
+  return {
+    ok: true,
+    data: rows.map((r) => {
+      const patient = peerMap.get(r.patient_id);
+      return patient
+        ? {
+            ...r,
+            patient_profile: {
+              user_id: patient.user_id,
+              display_name: patient.display_name,
+              avatar_url: patient.avatar_url,
+            },
+          }
+        : r;
+    }),
+  };
 }
 
 export async function fetchAppointmentDetail(
@@ -484,10 +503,23 @@ export async function fetchAppointmentDetail(
   if (apptRes.error) return handleError(apptRes.error, null);
   if (!apptRes.data) return { ok: true, data: null };
 
+  const appointment = apptRes.data as unknown as AppointmentRecord;
+  const peerMap = await fetchAuthorizedPeerProfiles([appointment.patient_id]);
+  const patient = peerMap.get(appointment.patient_id);
+
   return {
     ok: true,
     data: {
-      appointment: apptRes.data as unknown as AppointmentRecord,
+      appointment: patient
+        ? {
+            ...appointment,
+            patient_profile: {
+              user_id: patient.user_id,
+              display_name: patient.display_name,
+              avatar_url: patient.avatar_url,
+            },
+          }
+        : appointment,
       history: (histRes.data ?? []) as AppointmentStatusHistoryRecord[],
       documents: (docRes.data ?? []) as AppointmentDocumentRecord[],
     },
