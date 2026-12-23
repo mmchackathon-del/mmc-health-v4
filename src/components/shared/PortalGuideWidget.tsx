@@ -143,12 +143,12 @@ export function PortalGuideWidget() {
   return (
     <>
       {!open ? (
-        <div className="fixed bottom-4 right-4 z-40">
+        <div className="fixed bottom-3 right-3 z-40 sm:bottom-4 sm:right-4">
           <button
             type="button"
             onClick={() => setOpen(true)}
             aria-label={p8.portalGuide.buttonLabel}
-            className="inline-flex min-h-12 items-center gap-2 rounded-full border border-brand-strong/20 bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand shadow-lg hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand cursor-pointer cc-transition"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-brand-strong/20 bg-brand px-3 py-2 text-xs font-semibold text-white [&_svg]:text-white shadow-[var(--cc-shadow-md)] hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand cursor-pointer cc-transition sm:min-h-11 sm:px-4 sm:py-2.5 sm:text-sm"
           >
             <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{p8.portalGuide.buttonLabel}</span>
@@ -226,7 +226,7 @@ export function PortalGuideWidget() {
                       type="button"
                       disabled={sending}
                       onClick={() => void submitQuery(prompt)}
-                      className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-left text-xs font-medium text-ink-secondary hover:border-brand hover:text-brand disabled:opacity-50 cursor-pointer cc-transition"
+                      className="rounded-lg border border-border-strong bg-white px-2.5 py-1.5 text-left text-xs font-medium text-black hover:bg-surface-subtle hover:border-brand disabled:opacity-50 cursor-pointer cc-transition"
                     >
                       {prompt}
                     </button>
@@ -289,8 +289,8 @@ export function PortalGuideWidget() {
                           onClick={() => handleNavigate(link.route)}
                           className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold cursor-pointer cc-transition ${
                             link.tone === 'emergency'
-                              ? 'border-emergency bg-emergency text-on-emergency hover:bg-emergency-hover'
-                              : 'border-border-strong bg-surface text-brand hover:border-brand'
+                              ? 'border-emergency bg-emergency text-white [&_svg]:text-white hover:bg-emergency-hover'
+                              : 'border-border-strong bg-white text-black [&_svg]:text-black hover:bg-surface-subtle'
                           }`}
                         >
                           {link.route === '/ai-assistant' ? (

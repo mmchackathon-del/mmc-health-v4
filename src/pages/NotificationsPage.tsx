@@ -100,21 +100,21 @@ export function NotificationsPage() {
         actions={
           <>
             <Button
+              variant="glass"
               size="sm"
               onClick={() => void refresh()}
               disabled={loading}
-              className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw className={`h-4 w-4 shrink-0 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>{language === 'ne' ? 'ताजा गर्नुहोस्' : 'Refresh'}</span>
             </Button>
             {unreadCount > 0 && (
               <Button
+                variant="surface"
                 size="sm"
                 onClick={() => void markAllRead()}
-                className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
               >
-                <CheckCheck className="h-4 w-4" aria-hidden="true" />
+                <CheckCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{p7.notifications.markAllRead}</span>
               </Button>
             )}
@@ -129,10 +129,10 @@ export function NotificationsPage() {
               key={t}
               type="button"
               onClick={() => setTab(t)}
-              className={`min-h-10 rounded-full px-4 text-sm font-semibold cursor-pointer cc-transition ${
+              className={`min-h-10 rounded-xl px-4 text-sm font-semibold cursor-pointer cc-transition ${
                 tab === t
-                  ? 'bg-brand text-on-brand shadow-xs'
-                  : 'border border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                  ? 'bg-brand text-white shadow-xs'
+                  : 'border border-border-strong bg-white text-black hover:bg-surface-subtle'
               }`}
             >
               {t === 'all'

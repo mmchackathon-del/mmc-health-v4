@@ -152,11 +152,7 @@ export function ProfilePage() {
           title={p2.profile.title}
           description={p2.profile.subtitle}
           actions={
-            <AppLink
-              to="/settings"
-              size="sm"
-              className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
-            >
+            <AppLink to="/settings" variant="glass" size="sm">
               {p2.profile.viewSettings}
             </AppLink>
           }

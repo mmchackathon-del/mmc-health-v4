@@ -91,7 +91,7 @@ export function EmergencyPage() {
       <section className="border-b border-brand-strong/20 bg-gradient-to-br from-brand-strong via-brand to-emergency text-on-brand">
         <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-10 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8 lg:py-12">
           <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+            <p className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1 text-xs font-semibold text-white">
               <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.nav.emergency}</span>
             </p>
@@ -161,7 +161,7 @@ export function EmergencyPage() {
               >
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="max-w-xl">
-                    <p className="inline-flex items-center rounded-full bg-emergency-soft px-3 py-0.5 text-xs font-semibold text-emergency">
+                    <p className="inline-flex items-center rounded-lg bg-emergency-soft px-3 py-1 text-xs font-semibold text-emergency">
                       {p3.emergency.primaryAmbulanceHeading}
                     </p>
                     <h2
@@ -196,16 +196,16 @@ export function EmergencyPage() {
                     </p>
                   </div>
 
-                  <div className="flex flex-col gap-2 sm:shrink-0">
+                  <div className="flex flex-col gap-3 sm:shrink-0">
                     <a
                       href={sanitizePhoneHref(primaryAmbulance.phone_number) ?? `tel:${primaryAmbulance.phone_number}`}
-                      className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-xl bg-emergency px-7 text-lg font-bold text-on-emergency shadow-[var(--cc-shadow-sm)] hover:bg-emergency-hover cc-transition"
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emergency px-5 text-base font-bold text-white [&_svg]:text-white whitespace-nowrap shadow-[var(--cc-shadow-sm)] hover:bg-emergency-hover cc-transition tabular-nums"
                     >
-                      <PhoneCall className="h-5 w-5" aria-hidden="true" />
+                      <PhoneCall className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{t.common.callNow} {primaryAmbulance.phone_number}</span>
                     </a>
                     <AppLink to="/hospitals?nearby=1" variant="outline" size="md">
-                      <Building2 className="h-4 w-4" aria-hidden="true" />
+                      <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{p3.emergency.nearbyHospitalsCta}</span>
                     </AppLink>
                   </div>
@@ -249,9 +249,9 @@ export function EmergencyPage() {
                         <a
                           href={telHref}
                           aria-label={`${t.common.callNow} ${serviceName} ${item.phone_number}`}
-                          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emergency px-4 text-sm font-semibold text-on-emergency hover:bg-emergency-hover cc-transition"
+                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emergency px-4 text-sm font-semibold text-white [&_svg]:text-white whitespace-nowrap shadow-[var(--cc-shadow-sm)] hover:bg-emergency-hover cc-transition"
                         >
-                          <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                          <PhoneCall className="h-4 w-4 shrink-0" aria-hidden="true" />
                           <span>{t.common.callNow}</span>
                         </a>
                       </div>

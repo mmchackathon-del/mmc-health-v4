@@ -106,7 +106,7 @@ export function MaternalCarePage() {
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-on-brand">
+              <div className="inline-flex items-center gap-2 rounded-lg bg-white/15 px-3 py-1 text-xs font-semibold text-white">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 <span>{p6.privacyBadge}</span>
               </div>
@@ -175,10 +175,10 @@ export function MaternalCarePage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold cursor-pointer cc-transition ${
+                className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer cc-transition ${
                   active
-                    ? 'bg-brand text-on-brand shadow-xs'
-                    : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                    ? 'bg-brand text-white shadow-xs'
+                    : 'text-black hover:bg-surface-subtle'
                 }`}
               >
                 {tab.icon}

@@ -103,12 +103,8 @@ export function AppointmentsPage() {
           title={p4.appointments.title}
           description={p4.appointments.subtitle}
           actions={
-            <AppLink
-              to="/doctors"
-              size="md"
-              className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
-            >
-              <Stethoscope className="h-4 w-4" aria-hidden="true" />
+            <AppLink to="/doctors" variant="surface" size="md">
+              <Stethoscope className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{p4.appointments.findDoctorsCta}</span>
             </AppLink>
           }
@@ -124,14 +120,14 @@ export function AppointmentsPage() {
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <section className="lg:col-span-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="inline-flex rounded-full border border-border bg-surface p-1 shadow-[var(--cc-shadow-sm)]" role="tablist">
+                <div className="inline-flex rounded-xl border border-border bg-surface p-1 shadow-[var(--cc-shadow-sm)]" role="tablist">
                   <button
                     type="button"
                     role="tab"
                     aria-selected={tab === 'upcoming'}
                     onClick={() => setTab('upcoming')}
-                    className={`min-h-9 rounded-full px-4 text-sm font-semibold cursor-pointer cc-transition ${
-                      tab === 'upcoming' ? 'bg-brand text-on-brand shadow-xs' : 'text-ink-secondary hover:text-ink'
+                    className={`min-h-9 rounded-lg px-4 text-sm font-semibold cursor-pointer cc-transition ${
+                      tab === 'upcoming' ? 'bg-brand text-white shadow-xs' : 'text-black hover:bg-surface-subtle'
                     }`}
                   >
                     {p4.appointments.upcomingTab}
@@ -141,8 +137,8 @@ export function AppointmentsPage() {
                     role="tab"
                     aria-selected={tab === 'past'}
                     onClick={() => setTab('past')}
-                    className={`min-h-9 rounded-full px-4 text-sm font-semibold cursor-pointer cc-transition ${
-                      tab === 'past' ? 'bg-brand text-on-brand shadow-xs' : 'text-ink-secondary hover:text-ink'
+                    className={`min-h-9 rounded-lg px-4 text-sm font-semibold cursor-pointer cc-transition ${
+                      tab === 'past' ? 'bg-brand text-white shadow-xs' : 'text-black hover:bg-surface-subtle'
                     }`}
                   >
                     {p4.appointments.pastTab}

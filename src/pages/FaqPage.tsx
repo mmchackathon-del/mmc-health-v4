@@ -108,10 +108,10 @@ export function FaqPage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setCategory(cat)}
-                  className={`min-h-10 rounded-full border px-4 text-sm font-semibold cursor-pointer cc-transition ${
+                  className={`min-h-10 rounded-xl border px-4 text-sm font-semibold cursor-pointer cc-transition ${
                     active
-                      ? 'border-brand bg-brand text-on-brand shadow-xs'
-                      : 'border-border bg-surface-subtle text-ink-secondary hover:bg-canvas hover:text-ink'
+                      ? 'border-brand bg-brand text-white shadow-xs'
+                      : 'border-border-strong bg-white text-black hover:bg-surface-subtle'
                   }`}
                 >
                   {t.faqSection.categories[cat]}

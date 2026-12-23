@@ -74,10 +74,10 @@ export function GoogleSignInButton({
         disabled={isDisabled}
         aria-busy={submitting}
         aria-label={submitting ? p2.auth.connectingGoogle : p2.auth.continueWithGoogle}
-        className="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-border-strong bg-surface px-4 text-sm font-semibold text-ink shadow-xs cc-transition hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+        className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-border-strong bg-white px-4 text-sm font-semibold text-black shadow-xs cc-transition hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
       >
         {submitting ? (
-          <Loader2 className="h-5 w-5 animate-spin text-brand" aria-hidden="true" />
+          <Loader2 className="h-5 w-5 animate-spin text-black" aria-hidden="true" />
         ) : (
           <GoogleBrandIcon />
         )}

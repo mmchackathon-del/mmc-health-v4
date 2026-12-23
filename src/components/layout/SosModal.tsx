@@ -161,9 +161,9 @@ export function SosModal({ open, onClose }: SosModalProps) {
             </div>
             <a
               href="tel:102"
-              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-emergency px-5 text-sm font-bold text-on-emergency shadow-[var(--cc-shadow-sm)] hover:bg-emergency-hover cc-transition"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emergency px-5 text-sm font-bold text-white [&_svg]:text-white whitespace-nowrap shadow-[var(--cc-shadow-sm)] hover:bg-emergency-hover cc-transition"
             >
-              <PhoneCall className="h-4 w-4" aria-hidden="true" />
+              <PhoneCall className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{isNe ? '१०२ मा कल गर्नुहोस्' : 'Call 102 Now'}</span>
             </a>
           </div>

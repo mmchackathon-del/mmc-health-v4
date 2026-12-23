@@ -162,10 +162,9 @@ export function OnboardingPage() {
         actions={
           <Button
             type="button"
-            variant="ghost"
+            variant="glass"
             size="sm"
             onClick={handleSkip}
-            className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
           >
             {p2.onboarding.skip}
           </Button>

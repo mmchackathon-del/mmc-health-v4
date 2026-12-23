@@ -97,10 +97,10 @@ export function SettingsPage() {
                 setEasyMode(next);
                 syncPrefs({ easy: next });
               }}
-              className={`min-h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold cursor-pointer cc-transition ${
+              className={`min-h-11 shrink-0 rounded-xl border px-4 text-sm font-semibold cursor-pointer cc-transition ${
                 easyMode
-                  ? 'border-brand bg-brand text-on-brand'
-                  : 'border-border-strong bg-canvas text-ink hover:bg-surface-subtle'
+                  ? 'border-brand bg-brand text-white'
+                  : 'border-border-strong bg-white text-black hover:bg-surface-subtle'
               }`}
             >
               {easyMode ? p2.settings.easyModeOn : p2.settings.easyModeOff}
@@ -138,10 +138,10 @@ export function SettingsPage() {
                 setLanguage('en');
                 syncPrefs({ lang: 'en' });
               }}
-              className={`min-h-11 rounded-lg border px-3 text-sm font-medium cursor-pointer cc-transition ${
+              className={`min-h-11 rounded-xl border px-3 text-sm font-semibold cursor-pointer cc-transition ${
                 language === 'en'
                   ? 'border-brand bg-brand-soft text-brand-strong'
-                  : 'border-border bg-canvas text-ink-secondary hover:bg-surface-subtle'
+                  : 'border-border-strong bg-white text-black hover:bg-surface-subtle'
               }`}
             >
               {t.common.english}
@@ -153,10 +153,10 @@ export function SettingsPage() {
                 setLanguage('ne');
                 syncPrefs({ lang: 'ne' });
               }}
-              className={`min-h-11 rounded-lg border px-3 text-sm font-medium cursor-pointer cc-transition ${
+              className={`min-h-11 rounded-xl border px-3 text-sm font-semibold cursor-pointer cc-transition ${
                 language === 'ne'
                   ? 'border-brand bg-brand-soft text-brand-strong'
-                  : 'border-border bg-canvas text-ink-secondary hover:bg-surface-subtle'
+                  : 'border-border-strong bg-white text-black hover:bg-surface-subtle'
               }`}
             >
               {t.common.nepali}

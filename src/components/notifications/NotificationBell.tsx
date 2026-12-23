@@ -97,7 +97,7 @@ export function NotificationBell() {
             : p7.notifications.bellLabel
         }
         onClick={() => setOpen((prev) => !prev)}
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink cursor-pointer cc-transition"
+        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border-strong bg-white text-black [&_svg]:text-black hover:bg-surface-subtle cursor-pointer cc-transition"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {unreadCount > 0 && (

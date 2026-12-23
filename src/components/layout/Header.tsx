@@ -82,7 +82,7 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 border-t-2 border-t-brand border-b border-border bg-surface/95 shadow-[var(--cc-shadow-sm)] backdrop-blur-md safe-top">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:gap-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5 lg:gap-3 lg:px-6 xl:gap-6 xl:px-8">
           {/* Zone 1: Brand wordmark */}
           <AppLink
             to="/"
@@ -96,15 +96,15 @@ export function Header() {
                 },
               });
             }}
-            className="flex shrink-0 items-center whitespace-nowrap hover:opacity-90"
+            className="flex min-w-0 shrink-0 items-center whitespace-nowrap hover:opacity-90"
           >
             <SwasthyaSetuLogo variant="horizontal" language={language} />
           </AppLink>
 
-          {/* Zone 2: Desktop Primary Navigation with Dedicated Services Tab & Red Active Pill */}
+          {/* Zone 2: Desktop Primary Navigation with Dedicated Services Tab */}
           <nav
             aria-label={t.nav.primaryNavigation}
-            className="hidden items-center gap-1 lg:flex xl:gap-1.5"
+            className="hidden items-center gap-0.5 lg:flex xl:gap-1.5"
           >
             {primaryLinks.map((item) => {
               const active = isActivePath(currentPath, item.to);
@@ -113,10 +113,10 @@ export function Header() {
                   key={item.to}
                   to={item.to}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex min-h-10 items-center rounded-full px-3.5 py-2 text-sm whitespace-nowrap shrink-0 cc-transition ${
+                  className={`inline-flex min-h-10 items-center rounded-xl px-2.5 py-2 text-[13px] whitespace-nowrap shrink-0 cc-transition xl:px-3.5 xl:text-sm ${
                     active
-                      ? 'bg-brand font-semibold text-on-brand shadow-[var(--cc-shadow-sm)]'
-                      : 'font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                      ? 'bg-brand font-semibold text-white shadow-[var(--cc-shadow-sm)]'
+                      : 'font-medium text-ink-secondary hover:bg-surface-subtle hover:text-black'
                   }`}
                 >
                   {item.label}
@@ -126,7 +126,7 @@ export function Header() {
           </nav>
 
           {/* Zone 3: Right Utility Controls + Persistent Prominent SOS */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 xl:gap-2.5">
             <div ref={langRef} className="relative hidden sm:block">
               <button
                 type="button"
@@ -134,9 +134,9 @@ export function Header() {
                 aria-haspopup="true"
                 aria-label={t.common.languageLabel}
                 onClick={() => setLangOpen((prev) => !prev)}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-sm font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink cursor-pointer cc-transition whitespace-nowrap shrink-0"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-strong bg-white px-2.5 text-[13px] font-semibold text-black [&_svg]:text-black hover:bg-surface-subtle cursor-pointer cc-transition whitespace-nowrap shrink-0 xl:px-3 xl:text-sm"
               >
-                <Globe className="h-4 w-4 text-brand" aria-hidden="true" />
+                <Globe className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{language === 'en' ? 'EN' : 'ने'}</span>
               </button>
               {langOpen ? (
@@ -183,7 +183,7 @@ export function Header() {
             {configured && loading ? (
               <div
                 aria-hidden="true"
-                className="h-10 w-10 shrink-0 rounded-full border border-border bg-surface-subtle"
+                className="h-10 w-10 shrink-0 rounded-xl border border-border bg-surface-subtle"
               />
             ) : user ? (
               <>
@@ -191,10 +191,12 @@ export function Header() {
                 <AccountMenu />
               </>
             ) : (
-              <div className="hidden items-center gap-1.5 lg:flex">
+              <div className="hidden items-center gap-1.5 lg:flex xl:gap-2">
                 <AppLink
                   to="/signin"
-                  className="inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink whitespace-nowrap shrink-0"
+                  variant="ghost"
+                  size="sm"
+                  className="lg:px-2.5 xl:px-3.5"
                 >
                   {t.nav.signIn}
                 </AppLink>
@@ -203,7 +205,7 @@ export function Header() {
                   to="/register"
                   variant="outline"
                   size="sm"
-                  className="rounded-full"
+                  className="lg:px-3 xl:px-3.5"
                 >
                   {t.nav.register}
                 </AppLink>
@@ -215,7 +217,7 @@ export function Header() {
               type="button"
               onClick={() => setSosOpen(true)}
               aria-label={sosLabel}
-              className="inline-flex min-h-10 sm:min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-emergency to-brand-strong px-3.5 sm:px-4 text-sm font-bold text-on-emergency shadow-[var(--cc-shadow-sm)] hover:opacity-95 active:translate-y-px cursor-pointer cc-transition whitespace-nowrap"
+              className="inline-flex min-h-10 sm:min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emergency px-3 xl:px-4 text-sm font-bold text-white [&_svg]:text-white shadow-[var(--cc-shadow-sm)] hover:bg-emergency-hover active:translate-y-px cursor-pointer cc-transition whitespace-nowrap"
             >
               <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>SOS</span>
@@ -227,7 +229,7 @@ export function Header() {
               aria-controls="mobile-nav-drawer"
               aria-label={mobileOpen ? t.common.closeMenu : t.common.openMenu}
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink hover:bg-surface-subtle cursor-pointer cc-transition lg:hidden"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border-strong bg-white text-black [&_svg]:text-black hover:bg-surface-subtle cursor-pointer cc-transition lg:hidden"
             >
               {mobileOpen ? (
                 <X className="h-5 w-5" aria-hidden="true" />

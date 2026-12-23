@@ -25,7 +25,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { fetchAdminOverviewCounts } from '../lib/authService';
 import { calculateProfileCompletion, hasVerifiedDoctorPrivileges } from '../utils/authValidation';
-import { AppLink } from '../components/ui/Button';
+import { AppLink, Emergency102Button } from '../components/ui/Button';
 import { SwasthyaSetuLogo, SwasthyaSetuMark } from '../components/brand/SwasthyaSetuLogo';
 import { ProtectedRoute } from '../components/shared/ProtectedRoute';
 import { AdminHospitalsPanel } from '../components/admin/AdminHospitalsPanel';
@@ -74,19 +74,9 @@ export function PatientDashboardPage() {
                   <p className="mt-1.5 max-w-2xl text-sm text-on-brand/85">{p2.dashboards.emptyDataNotice}</p>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2.5">
-                <AppLink
-                  to="/emergency"
-                  size="sm"
-                  className="rounded-xl bg-white/15 text-on-brand hover:bg-white/25 border border-white/25"
-                >
-                  102
-                </AppLink>
-                <AppLink
-                  to="/profile"
-                  size="sm"
-                  className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
-                >
+              <div className="flex flex-wrap items-center gap-3">
+                <Emergency102Button to="/emergency" onCrimson size="sm" ariaLabel="Emergency 102" />
+                <AppLink to="/profile" variant="surface" size="sm">
                   {p2.dashboards.completeProfileCta}
                 </AppLink>
               </div>
@@ -304,19 +294,11 @@ export function DoctorDashboardPage() {
                   {doctor?.full_name ?? account?.profile.display_name}
                 </h1>
               </div>
-              <div className="flex flex-wrap gap-2.5">
-                <AppLink
-                  to="/appointments"
-                  size="sm"
-                  className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
-                >
+              <div className="flex flex-wrap items-center gap-3">
+                <AppLink to="/appointments" variant="surface" size="sm">
                   {p4.directory.myAppointmentsCta}
                 </AppLink>
-                <AppLink
-                  to="/profile"
-                  size="sm"
-                  className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
-                >
+                <AppLink to="/profile" variant="glass" size="sm">
                   {p2.accountMenu.editProfile}
                 </AppLink>
               </div>
@@ -354,10 +336,10 @@ export function DoctorDashboardPage() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`min-h-10 rounded-full px-4 text-sm font-semibold cursor-pointer cc-transition ${
+                  className={`min-h-10 rounded-xl px-4 text-sm font-semibold cursor-pointer cc-transition ${
                     active
-                      ? 'bg-brand text-on-brand shadow-xs'
-                      : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                      ? 'bg-brand text-white shadow-xs'
+                      : 'text-black hover:bg-surface-subtle'
                   }`}
                 >
                   {tab.label}

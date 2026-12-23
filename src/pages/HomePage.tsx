@@ -65,8 +65,7 @@ export function HomePage() {
       <section className="border-b border-brand-strong/20 bg-gradient-to-br from-brand-strong via-brand to-emergency text-on-brand">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-8 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-16">
           <div className="flex flex-col justify-center lg:col-span-6">
-            <p className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold tracking-wide text-on-brand">
-              <span className="h-2 w-2 rounded-full bg-emerald-300" aria-hidden="true" />
+            <p className="inline-flex w-fit items-center rounded-lg bg-white/15 px-3 py-1 text-[11px] font-semibold tracking-wide text-white sm:text-xs">
               <span>{t.hero.eyebrow}</span>
             </p>
             <h1 className="mt-4 max-w-xl font-display text-[clamp(2rem,3.4vw,3.05rem)] font-bold leading-[1.12] tracking-tight text-on-brand">
@@ -77,26 +76,22 @@ export function HomePage() {
             </p>
 
             {/* Clear action hierarchy on rich crimson */}
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <AppLink
-                to="/hospitals"
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-6 py-3 text-base font-bold text-brand-strong shadow-[var(--cc-shadow-md)] hover:bg-brand-soft cc-transition"
-              >
+            <div className="mt-7 flex flex-wrap items-center gap-2.5">
+              <AppLink to="/hospitals" variant="surface" size="md">
                 <span>{t.hero.primaryCta}</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </AppLink>
-              <AppLink
-                to="/doctors"
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/35 bg-white/10 px-5 py-3 text-sm font-semibold text-on-brand hover:bg-white/20 cc-transition"
-              >
-                <Stethoscope className="h-4 w-4" aria-hidden="true" />
+              <AppLink to="/doctors" variant="glass" size="md">
+                <Stethoscope className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{t.hero.secondaryCta}</span>
               </AppLink>
               <AppLink
                 to="/emergency"
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/35 bg-black/20 px-5 py-3 text-sm font-semibold text-on-brand hover:bg-black/30 cc-transition"
+                variant="glass"
+                size="md"
+                className="bg-black/20 hover:bg-black/30"
               >
-                <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+                <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{t.hero.emergencyCta}</span>
               </AppLink>
             </div>
@@ -162,9 +157,8 @@ export function HomePage() {
               to="/services"
               variant="outline"
               size="sm"
-              className="rounded-full"
             >
-              <LayoutGrid className="h-4 w-4 text-brand" aria-hidden="true" />
+              <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{isNe ? 'पूर्ण सेवा केन्द्र' : 'All Services Hub'}</span>
             </AppLink>
           </div>
@@ -216,9 +210,9 @@ export function HomePage() {
                   </div>
                   <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs font-semibold">
                     <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 ${
+                      className={`inline-flex items-center rounded-lg px-2.5 py-0.5 ${
                         isEmergency
-                          ? 'bg-emergency text-on-emergency'
+                          ? 'bg-emergency text-white'
                           : 'bg-success-soft text-success'
                       }`}
                     >
@@ -293,10 +287,9 @@ export function HomePage() {
               to="/services"
               variant="primary"
               size="sm"
-              className="rounded-full"
             >
               <span>{t.servicesSection.viewAllLink}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </AppLink>
           </div>
 
@@ -340,7 +333,7 @@ export function HomePage() {
                 {t.stats.description}
               </p>
             </div>
-            <p className="inline-flex items-center gap-2 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">
+            <p className="inline-flex items-center gap-2 rounded-lg bg-success-soft px-3 py-1 text-xs font-semibold text-success">
               <Activity className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t.stats.phaseLabel}</span>
             </p>

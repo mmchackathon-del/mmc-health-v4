@@ -45,12 +45,12 @@ export function ReadAloudButton({
       type="button"
       onClick={handleToggle}
       aria-pressed={speaking}
-      className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-subtle cursor-pointer cc-transition ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-strong bg-white px-4 text-sm font-semibold text-black [&_svg]:text-black hover:bg-surface-subtle cursor-pointer cc-transition whitespace-nowrap shrink-0 ${className}`}
     >
       {speaking ? (
-        <VolumeX className="h-4 w-4 text-brand" aria-hidden="true" />
+        <VolumeX className="h-4 w-4 shrink-0" aria-hidden="true" />
       ) : (
-        <Volume2 className="h-4 w-4 text-brand" aria-hidden="true" />
+        <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
       )}
       <span>
         {speaking ? p2.easyMode.stopReadingButton : (label ?? p2.easyMode.readAloudButton)}

@@ -5,7 +5,6 @@ import {
   Loader2,
   LocateFixed,
   Map as MapIcon,
-  PhoneCall,
   RefreshCw,
   ShieldCheck,
   X,
@@ -38,7 +37,7 @@ import {
   type OsmDiscoveredFacility,
   type OsmHealthcareCategory,
 } from '../utils/overpassUtils';
-import { AppLink, Button } from '../components/ui/Button';
+import { AppLink, Button, Emergency102Button } from '../components/ui/Button';
 import { AccessibleModal } from '../components/ui/Overlay';
 import { LoadingState } from '../components/ui/Feedback';
 import { PageHeader } from '../components/shared/PageHeader';
@@ -529,37 +528,30 @@ export function HospitalsPage() {
             {userLocation ? (
               <Button
                 type="button"
+                variant="surface"
                 size="md"
                 onClick={handleClearLocation}
-                className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                <X className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{p3.directory.clearLocation}</span>
               </Button>
             ) : (
               <Button
                 type="button"
+                variant="surface"
                 size="md"
                 disabled={locatingLocation}
                 onClick={() => setLocationModalOpen(true)}
-                className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
               >
                 {locatingLocation ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
                 ) : (
-                  <LocateFixed className="h-4 w-4" aria-hidden="true" />
+                  <LocateFixed className="h-4 w-4 shrink-0" aria-hidden="true" />
                 )}
                 <span>{locatingLocation ? p3.directory.locatingLocation : p3.directory.useMyLocation}</span>
               </Button>
             )}
-            <AppLink
-              to="/emergency"
-              size="md"
-              className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
-            >
-              <PhoneCall className="h-4 w-4" aria-hidden="true" />
-              <span>102</span>
-            </AppLink>
+            <Emergency102Button to="/emergency" onCrimson size="md" ariaLabel="Emergency 102" />
           </>
         }
       />
@@ -586,7 +578,7 @@ export function HospitalsPage() {
                 href={selectedCountry.registryUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border-strong bg-canvas px-3.5 text-sm font-medium text-ink hover:bg-surface-subtle cc-transition"
+                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border-strong bg-white px-3.5 text-sm font-semibold text-black [&_svg]:text-black hover:bg-surface-subtle cc-transition"
               >
                 <span>{p3.directory.dataSourceLinkLabel}</span>
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />

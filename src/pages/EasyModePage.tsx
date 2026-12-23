@@ -112,22 +112,17 @@ export function EasyModePage() {
         description={p2.easyMode.pageSubtitle}
         actions={
           <>
-            <ReadAloudButton text={pageReadAloudText} className="rounded-xl border-white/25 shadow-xs" />
+            <ReadAloudButton text={pageReadAloudText} />
             <Button
               type="button"
-              variant="secondary"
+              variant={easyMode ? 'glass' : 'surface'}
               size="lg"
               onClick={handleToggleEasyMode}
-              className={`gap-2 rounded-xl shadow-xs ${
-                easyMode
-                  ? 'border border-white/25 bg-white/15 text-on-brand hover:bg-white/25'
-                  : 'bg-surface text-brand hover:bg-brand-soft'
-              }`}
             >
               {easyMode ? (
-                <ToggleRight className="h-5 w-5" aria-hidden="true" />
+                <ToggleRight className="h-5 w-5 shrink-0" aria-hidden="true" />
               ) : (
-                <ToggleLeft className="h-5 w-5" aria-hidden="true" />
+                <ToggleLeft className="h-5 w-5 shrink-0" aria-hidden="true" />
               )}
               <span>{easyMode ? p2.easyMode.disableLabel : p2.easyMode.enableLabel}</span>
             </Button>
@@ -153,15 +148,15 @@ export function EasyModePage() {
               {p2.easyMode.emergencyDesc}
             </p>
           </div>
-          <div className="flex flex-col gap-2 sm:shrink-0">
+          <div className="flex flex-col gap-3 sm:shrink-0">
             <a
               href="tel:102"
-              className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-xl bg-emergency px-6 text-base font-bold text-on-emergency hover:opacity-95 cc-transition"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emergency px-5 text-base font-bold text-white [&_svg]:text-white whitespace-nowrap shadow-[var(--cc-shadow-sm)] hover:bg-emergency-hover cc-transition"
             >
-              <PhoneCall className="h-5 w-5" aria-hidden="true" />
+              <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>{p2.easyMode.emergencyButton}</span>
             </a>
-            <AppLink to="/emergency" variant="outline" size="md" className="bg-surface">
+            <AppLink to="/emergency" variant="outline" size="md">
               <span>{p2.easyMode.actions[0]?.title ?? 'Emergency Numbers'}</span>
             </AppLink>
           </div>

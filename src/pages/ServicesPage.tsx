@@ -18,7 +18,6 @@ import {
   Pill,
   Search,
   Settings,
-  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Stethoscope,
@@ -31,7 +30,7 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import type { RoutePath } from '../utils/router';
 import { PageHeader } from '../components/shared/PageHeader';
-import { AppLink, Button } from '../components/ui/Button';
+import { AppLink, Button, Emergency102Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/Feedback';
 
 type ServiceCategoryId =
@@ -470,13 +469,12 @@ export function ServicesPage() {
         }
         icon={<LayoutGrid className="h-5 w-5" aria-hidden="true" />}
         actions={
-          <AppLink
+          <Emergency102Button
             to="/emergency"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-brand-strong shadow-[var(--cc-shadow-sm)] hover:bg-brand-soft"
-          >
-            <ShieldAlert className="h-4 w-4 text-emergency" aria-hidden="true" />
-            <span>{isNe ? 'आपत्कालीन १०२ / SOS' : 'Emergency 102 / SOS'}</span>
-          </AppLink>
+            onCrimson
+            size="md"
+            label={isNe ? 'आपत्कालीन १०२ / SOS' : 'Emergency 102 / SOS'}
+          />
         }
       />
 
@@ -530,10 +528,10 @@ export function ServicesPage() {
                     role="tab"
                     aria-selected={selected}
                     onClick={() => setActiveCategory(cat.id)}
-                    className={`min-h-10 rounded-full px-3.5 py-1.5 text-xs sm:text-sm whitespace-nowrap cursor-pointer cc-transition ${
+                    className={`min-h-10 rounded-xl px-3.5 py-1.5 text-xs sm:text-sm whitespace-nowrap cursor-pointer cc-transition ${
                       selected
-                        ? 'bg-brand font-semibold text-on-brand shadow-[var(--cc-shadow-sm)]'
-                        : 'border border-border bg-canvas font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                        ? 'bg-brand font-semibold text-white shadow-[var(--cc-shadow-sm)]'
+                        : 'border border-border-strong bg-white font-semibold text-black hover:bg-surface-subtle'
                     }`}
                   >
                     {isNe ? cat.labelNe : cat.labelEn}
@@ -619,9 +617,9 @@ export function ServicesPage() {
                         <Icon className="h-5 w-5" aria-hidden="true" />
                       </span>
                       <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-xs font-semibold ${
                           isUrgent
-                            ? 'bg-emergency text-on-emergency'
+                            ? 'bg-emergency text-white'
                             : isOpen
                               ? 'bg-success-soft text-success'
                               : 'bg-surface-subtle text-ink-secondary'

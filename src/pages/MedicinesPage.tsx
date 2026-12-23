@@ -301,12 +301,8 @@ export function MedicinesPage() {
           title={p5.medicines.title}
           description={p5.medicines.subtitle}
           actions={
-            <AppLink
-              to="/records"
-              size="md"
-              className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
-            >
-              <FileText className="h-4 w-4" aria-hidden="true" />
+            <AppLink to="/records" variant="surface" size="md">
+              <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{p5.records.title}</span>
             </AppLink>
           }
@@ -339,10 +335,10 @@ export function MedicinesPage() {
                 role="tab"
                 aria-selected={tab === k}
                 onClick={() => setTab(k)}
-                className={`min-h-10 rounded-full px-4 text-sm font-semibold cursor-pointer cc-transition ${
+                className={`min-h-10 rounded-xl px-4 text-sm font-semibold cursor-pointer cc-transition ${
                   tab === k
-                    ? 'bg-brand text-on-brand shadow-xs'
-                    : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                    ? 'bg-brand text-white shadow-xs'
+                    : 'text-black hover:bg-surface-subtle'
                 }`}
               >
                 {p5.medicines.tabs[k]}

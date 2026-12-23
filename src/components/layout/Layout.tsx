@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Accessibility, PhoneCall } from 'lucide-react';
+import { Accessibility } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { AccessibleModal, ToastViewport } from '../ui/Overlay';
-import { AppLink, Button } from '../ui/Button';
+import { Button, Emergency102Button } from '../ui/Button';
 import { PortalGuideWidget } from '../shared/PortalGuideWidget';
 import { NotificationPopupViewport } from '../notifications/NotificationPopupViewport';
 
@@ -21,7 +21,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     >
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-brand focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-on-brand"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-brand focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
       >
         {t.common.skipToContent}
       </a>
@@ -37,11 +37,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Accessibility className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{p2.easyMode.bannerLabel}</span>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <AppLink to="/emergency" variant="emergency" size="sm">
-                <PhoneCall className="h-4 w-4" aria-hidden="true" />
-                <span>{t.nav.emergency} 102</span>
-              </AppLink>
+            <div className="flex flex-wrap items-center gap-3">
+              <Emergency102Button
+                to="/emergency"
+                size="sm"
+                label={`${t.nav.emergency} 102`}
+              />
               <Button variant="outline" size="sm" onClick={() => setConfirmExitOpen(true)}>
                 {p2.easyMode.exitButton}
               </Button>

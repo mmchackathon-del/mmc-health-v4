@@ -35,15 +35,15 @@ export function Footer() {
                 <Globe className="h-4 w-4 text-brand" aria-hidden="true" />
                 {t.common.languageLabel}:
               </span>
-              <div className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-subtle p-1">
+              <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-subtle p-1">
                 <button
                   type="button"
                   aria-pressed={language === 'en'}
                   onClick={() => setLanguage('en')}
-                  className={`min-h-8 rounded-full px-3 text-xs font-medium cursor-pointer cc-transition ${
+                  className={`min-h-8 rounded-lg px-3 text-xs font-semibold cursor-pointer cc-transition ${
                     language === 'en'
-                      ? 'bg-brand text-on-brand shadow-xs'
-                      : 'text-ink-muted hover:text-ink'
+                      ? 'bg-brand text-white shadow-xs'
+                      : 'text-black hover:bg-white'
                   }`}
                 >
                   {t.common.english}
@@ -52,10 +52,10 @@ export function Footer() {
                   type="button"
                   aria-pressed={language === 'ne'}
                   onClick={() => setLanguage('ne')}
-                  className={`min-h-8 rounded-full px-3 text-xs font-medium cursor-pointer cc-transition ${
+                  className={`min-h-8 rounded-lg px-3 text-xs font-semibold cursor-pointer cc-transition ${
                     language === 'ne'
-                      ? 'bg-brand text-on-brand shadow-xs'
-                      : 'text-ink-muted hover:text-ink'
+                      ? 'bg-brand text-white shadow-xs'
+                      : 'text-black hover:bg-white'
                   }`}
                 >
                   {t.common.nepali}

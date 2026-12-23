@@ -690,7 +690,7 @@ export function ApplyDoctorPage() {
                           </option>
                         ))}
                       </select>
-                      <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-brand bg-surface px-4 text-sm font-medium text-brand hover:bg-brand-soft">
+                      <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong bg-white px-4 text-sm font-semibold text-black [&_svg]:text-black hover:bg-surface-subtle">
                         <Upload className="h-4 w-4" aria-hidden="true" />
                         <span>{ne ? 'फाइल छान्नुहोस्' : 'Choose Document'}</span>
                         <input

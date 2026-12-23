@@ -297,12 +297,12 @@ export function AiAssistantPage() {
           <>
             <Button
               type="button"
+              variant="surface"
               size="sm"
               onClick={() => setSettingsOpen((prev) => !prev)}
               aria-expanded={settingsOpen}
-              className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
             >
-              <Settings className="h-4 w-4" aria-hidden="true" />
+              <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
                 {isNe ? 'एआई सेटिङ' : 'AI Settings'}
                 {isPatientKeyConnected ? ` (${keyHint})` : ''}
@@ -310,27 +310,27 @@ export function AiAssistantPage() {
             </Button>
             <Button
               type="button"
+              variant="glass"
               size="sm"
               onClick={() => window.dispatchEvent(new CustomEvent('careconnect:open-portal-guide'))}
-              className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
             >
-              <Compass className="h-4 w-4" aria-hidden="true" />
+              <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{p8.aiAssistant.openPortalGuideBtn}</span>
             </Button>
             <AppLink
               to="/doctors"
+              variant="glass"
               size="sm"
-              className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
             >
-              <Stethoscope className="h-4 w-4" aria-hidden="true" />
+              <Stethoscope className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{p8.aiAssistant.humanDoctorBtn}</span>
             </AppLink>
             <AppLink
               to="/emergency"
+              variant="glass"
               size="sm"
-              className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
             >
-              <PhoneCall className="h-4 w-4" aria-hidden="true" />
+              <PhoneCall className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{p8.aiAssistant.emergencyBtn}</span>
             </AppLink>
           </>
@@ -563,7 +563,7 @@ export function AiAssistantPage() {
                         onClick={() => {
                           if (canQueryAi) void handleSend(q);
                         }}
-                        className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-left text-xs text-ink-secondary hover:border-brand hover:text-brand disabled:opacity-50 cursor-pointer"
+                        className="w-full rounded-xl border border-border-strong bg-white px-3 py-2 text-left text-xs font-medium text-black hover:bg-surface-subtle hover:border-brand disabled:opacity-50 cursor-pointer cc-transition"
                       >
                         {q}
                       </button>

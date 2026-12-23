@@ -350,17 +350,17 @@ export function SelectedFacilityPanel({
           href={directionsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border-strong bg-canvas px-3 text-sm font-medium text-ink hover:bg-surface-subtle cc-transition"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-strong bg-white px-3 text-sm font-semibold text-black [&_svg]:text-black hover:bg-surface-subtle cc-transition"
         >
           <span>{p3.directory.directions}</span>
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         </a>
         {telHref ? (
           <a
             href={telHref}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border-strong bg-canvas px-3 text-sm font-medium text-success hover:bg-surface-subtle cc-transition"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-strong bg-white px-3 text-sm font-semibold text-black [&_svg]:text-black hover:bg-surface-subtle cc-transition"
           >
-            <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+            <PhoneCall className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{p3.directory.callFacility}</span>
           </a>
         ) : null}

@@ -204,43 +204,43 @@ export function DoctorsPage() {
             {userLocation ? (
               <Button
                 type="button"
+                variant="glass"
                 size="md"
                 onClick={handleClearLocation}
-                className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                <X className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{p3.directory.clearLocation}</span>
               </Button>
             ) : (
               <Button
                 type="button"
+                variant="glass"
                 size="md"
                 disabled={locatingLocation}
                 onClick={() => setLocationModalOpen(true)}
-                className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
               >
                 {locatingLocation ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
                 ) : (
-                  <LocateFixed className="h-4 w-4" aria-hidden="true" />
+                  <LocateFixed className="h-4 w-4 shrink-0" aria-hidden="true" />
                 )}
                 <span>{locatingLocation ? p3.directory.locatingLocation : findNearbyDoctorsLabel}</span>
               </Button>
             )}
             <AppLink
               to="/appointments"
+              variant="glass"
               size="md"
-              className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
             >
-              <Calendar className="h-4 w-4" aria-hidden="true" />
+              <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{p4.directory.myAppointmentsCta}</span>
             </AppLink>
             <AppLink
               to="/register"
+              variant="surface"
               size="md"
-              className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
             >
-              <Stethoscope className="h-4 w-4" aria-hidden="true" />
+              <Stethoscope className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{p4.directory.doctorRegisterCta}</span>
             </AppLink>
           </>

@@ -286,38 +286,38 @@ export function HospitalFilterPanel({
           ) : null}
         </div>
 
-        <div className="inline-flex flex-wrap rounded-full border border-border bg-canvas p-1" role="group" aria-label="View mode">
+        <div className="inline-flex flex-wrap rounded-xl border border-border bg-canvas p-1" role="group" aria-label="View mode">
           <button
             type="button"
             aria-pressed={viewMode === 'list'}
             onClick={() => onViewModeChange('list')}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs sm:text-sm font-medium cursor-pointer cc-transition ${
-              viewMode === 'list' ? 'bg-brand text-on-brand shadow-xs' : 'text-ink-secondary hover:text-ink'
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs sm:text-sm font-semibold cursor-pointer cc-transition ${
+              viewMode === 'list' ? 'bg-brand text-white shadow-xs' : 'text-black hover:bg-white'
             }`}
           >
-            <List className="h-4 w-4" aria-hidden="true" />
+            <List className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{p3.directory.listView}</span>
           </button>
           <button
             type="button"
             aria-pressed={viewMode === 'split'}
             onClick={() => onViewModeChange('split')}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs sm:text-sm font-medium cursor-pointer cc-transition ${
-              viewMode === 'split' ? 'bg-brand text-on-brand shadow-xs' : 'text-ink-secondary hover:text-ink'
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs sm:text-sm font-semibold cursor-pointer cc-transition ${
+              viewMode === 'split' ? 'bg-brand text-white shadow-xs' : 'text-black hover:bg-white'
             }`}
           >
-            <MapIcon className="h-4 w-4" aria-hidden="true" />
+            <MapIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{p3.directory.splitView}</span>
           </button>
           <button
             type="button"
             aria-pressed={viewMode === 'map'}
             onClick={() => onViewModeChange('map')}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs sm:text-sm font-medium cursor-pointer cc-transition ${
-              viewMode === 'map' ? 'bg-brand text-on-brand shadow-xs' : 'text-ink-secondary hover:text-ink'
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs sm:text-sm font-semibold cursor-pointer cc-transition ${
+              viewMode === 'map' ? 'bg-brand text-white shadow-xs' : 'text-black hover:bg-white'
             }`}
           >
-            <MapIcon className="h-4 w-4" aria-hidden="true" />
+            <MapIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{p3.directory.mapView}</span>
           </button>
         </div>

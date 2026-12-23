@@ -192,21 +192,17 @@ export function RecordsPage() {
           description={p5.records.subtitle}
           actions={
             <>
-              <AppLink
-                to="/medicines"
-                size="md"
-                className="rounded-xl border border-white/25 bg-white/15 text-on-brand hover:bg-white/25"
-              >
-                <Pill className="h-4 w-4" aria-hidden="true" />
+              <AppLink to="/medicines" variant="glass" size="md">
+                <Pill className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{p5.records.openMedicines}</span>
               </AppLink>
               <Button
                 type="button"
+                variant="surface"
                 size="md"
                 onClick={() => setUploadOpen(true)}
-                className="rounded-xl bg-surface text-brand hover:bg-brand-soft shadow-xs"
               >
-                <Upload className="h-4 w-4" aria-hidden="true" />
+                <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{p5.records.uploadButton}</span>
               </Button>
             </>
@@ -235,10 +231,10 @@ export function RecordsPage() {
               role="tab"
               aria-selected={category === ''}
               onClick={() => setCategory('')}
-              className={`min-h-10 rounded-full px-4 text-xs font-semibold cursor-pointer cc-transition ${
+              className={`min-h-10 rounded-xl px-4 text-xs font-semibold cursor-pointer cc-transition ${
                 category === ''
-                  ? 'bg-brand text-on-brand shadow-xs'
-                  : 'border border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                  ? 'bg-brand text-white shadow-xs'
+                  : 'border border-border-strong bg-white text-black hover:bg-surface-subtle'
               }`}
             >
               {p5.records.allCategories}
@@ -250,10 +246,10 @@ export function RecordsPage() {
                 role="tab"
                 aria-selected={category === cat}
                 onClick={() => setCategory(cat)}
-                className={`min-h-10 rounded-full px-4 text-xs font-semibold cursor-pointer cc-transition ${
+                className={`min-h-10 rounded-xl px-4 text-xs font-semibold cursor-pointer cc-transition ${
                   category === cat
-                    ? 'bg-brand text-on-brand shadow-xs'
-                    : 'border border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                    ? 'bg-brand text-white shadow-xs'
+                    : 'border border-border-strong bg-white text-black hover:bg-surface-subtle'
                 }`}
               >
                 {p5.records.categories[cat]}
